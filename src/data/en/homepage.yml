@@ -48,6 +48,7 @@ homepage:
     enable : true
     subtitle : "Saturday, 5 December 2026 · 09:00 - 13:00"
     title : "Lecture with dr. Aisah Dahlan: Differences Between the Male and Female Brain (in Indonesian)"
+    note : "This lecture will be live-streamed here"
     button:
       enable : true
       label : "Read more"

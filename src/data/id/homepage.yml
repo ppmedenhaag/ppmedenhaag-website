@@ -48,6 +48,7 @@ homepage:
     enable : true
     subtitle : "Sabtu, 5 Desember 2026 · 09:00 - 13:00"
     title : "Kajian bersama dr. Aisah Dahlan: Perbedaan Otak Laki-laki dan Perempuan"
+    note : "Kajian ini akan disiarkan langsung di sini"
     button:
       enable : true
       label : "Selengkapnya"

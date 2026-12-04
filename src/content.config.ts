@@ -162,6 +162,8 @@ const homepageSchema = z.object({
     enable: z.boolean(),
     subtitle: z.string(),
     title: z.string(),
+    // Optional short line shown as a pill between title and image (e.g. "Live-streamed here"). Omit = no pill.
+    note: z.string().trim().min(1).optional(),
     button: z.object({
       enable: z.boolean(),
       label: z.string(),

@@ -127,6 +127,15 @@ const posts = (
         <span class="text-2xl font-bold tracking-tight text-white lg:text-4xl">
           {home.cta.title}
         </span>
+        {home.cta.note && (
+          <p class="mt-1 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-sm font-medium text-white sm:text-base">
+            <span class="relative flex size-2.5" aria-hidden="true">
+              <span class="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:hidden" />
+              <span class="relative inline-flex size-2.5 rounded-full bg-red-500" />
+            </span>
+            {home.cta.note}
+          </p>
+        )}
         {showVideo ? (
           <>
             <HomepageVideo
