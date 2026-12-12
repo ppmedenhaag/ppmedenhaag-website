@@ -46,17 +46,16 @@ homepage:
   ########################## Call to action ############################
   cta:
     enable : true
-    subtitle : "Sabtu, 5 Desember 2026 · 09:00 - 13:00"
-    title : "Kajian bersama dr. Aisah Dahlan: Perbedaan Otak Laki-laki dan Perempuan"
-    note : "Kajian ini akan disiarkan langsung di sini"
+    subtitle : "Minggu, 27 Desember 2026 · 15:45 - 21:00"
+    title : "Hari Olahraga Remaja: sepak bola, trefbal, voli, dan kajian (14+, gratis)"
     button:
       enable : true
       label : "Selengkapnya"
-      link : "event/kajian-dr-aisah-dahlan/"
+      link : "event/jongeren-sportdag-2026/"
     img:
       enable: true
-      src: "/images/events/kajian-dr-aisah-dahlan.webp"
-      desc: "Kajian bersama dr. Aisah Dahlan di Masjid Al Hikmah"
+      src: "/images/events/sportdag-202612.webp"
+      desc: "Flyer Jongeren Sportdag di Sporthal Overbosch, Den Haag"
 
   # CTA sebelumnya - Umrah 2026 (aktifkan kembali setelah 22 Agustus 2026)
   # cta:

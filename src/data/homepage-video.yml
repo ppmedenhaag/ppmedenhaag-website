@@ -8,5 +8,6 @@
 #
 # Steps: README.md, "Showing a YouTube video on the homepage".
 video:
-  youtube: "https://www.youtube.com/live/tzPTMbp3aUM?si=9kiMwXEWaZH-iCqN"
+  youtube: ""
+  # Previous: kajian dr. Aisah Dahlan live stream (5 December 2026): https://www.youtube.com/live/tzPTMbp3aUM?si=9kiMwXEWaZH-iCqN
   # until: "2026-11-28 19:00"

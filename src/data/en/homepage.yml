@@ -46,17 +46,16 @@ homepage:
   ########################## Call to action ############################
   cta:
     enable : true
-    subtitle : "Saturday, 5 December 2026 · 09:00 - 13:00"
-    title : "Lecture with dr. Aisah Dahlan: Differences Between the Male and Female Brain (in Indonesian)"
-    note : "This lecture will be live-streamed here"
+    subtitle : "Sunday, 27 December 2026 · 15:45 - 21:00"
+    title : "Youth Sports Day: football, dodgeball, volleyball and a talk (14+, free)"
     button:
       enable : true
       label : "Read more"
-      link : "event/kajian-dr-aisah-dahlan/"
+      link : "event/jongeren-sportdag-2026/"
     img:
       enable: true
-      src: "/images/events/kajian-dr-aisah-dahlan.webp"
-      desc: "Lecture with dr. Aisah Dahlan at Masjid Al Hikmah"
+      src: "/images/events/sportdag-202612.webp"
+      desc: "Flyer of the Youth Sports Day at Sporthal Overbosch, The Hague"
 
   # Previous CTA - Umrah 2026 (restore after 22 August 2026)
   # cta:
