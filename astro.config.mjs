@@ -10,6 +10,7 @@ import { defineConfig, envField } from "astro/config";
 import { defaultLocale } from "./src/data/i18n";
 import { DEFAULT_SITE_URL } from "./src/data/seo";
 import sitemapSplit from "./scripts/sitemap-split.mjs";
+import unlistedPages from "./src/data/unlisted-pages.json";
 import { satteri } from "@astrojs/markdown-satteri";
 import { headingLevels } from "./src/plugins/heading-levels.mjs";
 
@@ -66,8 +67,8 @@ export default defineConfig({
         locales: { nl: "nl", id: "id", en: "en" },
         defaultLocale,
       },
-      // The 404 page is not an indexable URL.
-      filter: (page) => !/\/404\/?$/.test(page),
+      // The 404 page and unlisted (link-only, noindex) pages are not indexable URLs.
+      filter: (page) => !/\/404\/?$/.test(page) && !unlistedPages.includes(new URL(page).pathname),
     }),
     // After the sitemap integration: lastmod + Hugo-identical /sitemap.xml and /nl|id|en/sitemap.xml.
     sitemapSplit(),

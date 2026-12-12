@@ -249,6 +249,15 @@ Every event and blog file was read on 2026-11-27 to write its `description`; thi
 
 - **Bestuur 2026 story page is built** (`/bestuur-2026/`, `/id/`, `/en/`; static route files like gebedstijden, no content collection): copy + facts in `src/data/bestuur.ts`, layout in `components/Bestuur2026.astro` (photos alternate sides, scroll-driven reveal), images in `public/images/bestuur-2026/` (group photos shrunk to 2400 px; full-size originals moved to `C:\Users\rosti\Downloads\bestuur-2026-originals\`). Wired into menu (Meer), SEO registry (`STATIC_COPY.bestuur`), search section label. nl/en quotes are translations of the Indonesian originals. Linked from the three About overview pages. The per-person pages in `docs/bestuur/PLAN.md` are NOT built.
 
+- **Unlisted (link-only) pages:** paths listed in `src/data/unlisted-pages.json` are noindex, excluded from the sitemap
+  (`astro.config.mjs` filter) and the language switcher (one language), pass `searchable={false}`, and `seo-audit` allows
+  (and requires) their noindex. They still get a registry entry in `seo-registry.ts`, for the link-preview card. First one:
+  `/id/pesan-untuk-ibu-aisah-dahlan/` (thank-you page for the speaker of the 5 Dec 2026 kajian; `[locale]` route emitting `id` only):
+  copy, photo/message pairing and event facts in `src/data/aisah-dahlan.ts`, page in `components/AisahDahlanTribute.astro`
+  (Motion scroll/in-view animations, PhotoSwipe viewer with full-size download, Fraunces serif on this page only).
+  Photos: `public/images/events/aisah-dahlan/aisah-dahlan-<NN>-<key>-{mobile.webp,desktop.webp,full.jpg}` (credit: Ariyasa, Adi, Ifa).
+  Motion gotcha: a keyframe `"none"` is read as zero (`scale(0.9) → none` ends at `scale(0)`); write explicit end values.
+
 - **Hugo shortcodes:** converted in event/blog/dakwah content (see the first bullet); the 2026-11-27 crawl of the live site
   found no `{{< … >}}` residue. Recheck when porting a new section from Hugo.
 - **Markdown heading levels are renumbered at build time** (`src/plugins/heading-levels.mjs`, a Sätteri hast plugin registered

@@ -1,0 +1,16 @@
+---
+// Unlisted (hidden) thank-you page for dr. Aisah Dahlan: /id/pesan-untuk-ibu-aisah-dahlan/ only (Indonesian, no nl/en
+// version). Not in the menu, sitemap or site search, noindex; shared by direct link.
+// See src/data/aisah-dahlan.ts and src/data/unlisted-pages.json.
+import Layout from "../../layouts/Layout.astro";
+import AisahDahlanTribute from "../../components/AisahDahlanTribute.astro";
+import { COPY } from "../../data/aisah-dahlan";
+
+export function getStaticPaths() {
+  return [{ params: { locale: "id" } }];
+}
+---
+
+<Layout title={COPY.shareTitle} noindex searchable={false}>
+  <AisahDahlanTribute />
+</Layout>

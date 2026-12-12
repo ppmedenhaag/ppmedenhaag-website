@@ -1,0 +1,825 @@
+---
+// Thank-you page for dr. Aisah Dahlan: attendees' messages merged with the photos of the kajian (5 Dec 2026).
+// Copy, photos and pairing: src/data/aisah-dahlan.ts. Mobile first, one scrolling story:
+// hero -> letter -> hall panorama -> 3 chapters of photo + message -> photo strip -> closing -> all photos.
+// Motion (scroll/in-view animations) and PhotoSwipe (zoom, swipe, download) run client-side; without JS (or with
+// prefers-reduced-motion) the page is complete and static, and every photo still links to its full-size file.
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
+import sharp from "sharp";
+import { resolve } from "node:path";
+import { CHAPTERS, COPY, EVENT, PHOTOS, STRIP, TRIBUTE_DIR, type PhotoKey } from "../data/aisah-dahlan";
+import { CONTACT, VENUE_MAPS_URL } from "../data/site";
+
+// One numbered list of every photo in page order: lightbox index, download number.
+const order: PhotoKey[] = [
+  "hero",
+  "hall",
+  ...CHAPTERS[0].moments.map((m) => m.photo),
+  ...STRIP,
+  ...CHAPTERS.slice(1).flatMap((c) => c.moments.map((m) => m.photo)),
+  "gift",
+  "tpaTeachers",
+  "group",
+];
+const unique = [...new Set(order)];
+if (unique.length !== Object.keys(PHOTOS).length) throw new Error("aisah-dahlan: every photo must appear exactly once");
+
+const photos = await Promise.all(
+  unique.map(async (key, i) => {
+    const { id, alt } = PHOTOS[key];
+    const base = `/${TRIBUTE_DIR}/${id}`;
+    const m = await sharp(resolve("public", TRIBUTE_DIR, `${id}-desktop.webp`)).metadata();
+    const full = await sharp(resolve("public", TRIBUTE_DIR, `${id}-full.jpg`)).metadata();
+    const n = String(i + 1).padStart(2, "0");
+    return {
+      key,
+      index: i,
+      alt,
+      mobile: `${base}-mobile.webp`,
+      desktop: `${base}-desktop.webp`,
+      full: `${base}-full.jpg`,
+      fileName: `${COPY.fileBase}-${n}.jpg`,
+      width: m.width!,
+      height: m.height!,
+      fullSize: `${full.width} × ${full.height}`,
+    };
+  }),
+);
+const P = Object.fromEntries(photos.map((p) => [p.key, p])) as Record<PhotoKey, (typeof photos)[number]>;
+const srcset = (p: (typeof photos)[number]) => `${p.mobile} 800w, ${p.desktop} ${p.width}w`;
+
+// Lightbox data for the client script.
+const lightboxData = photos.map((p) => ({
+  src: p.desktop,
+  srcset: srcset(p),
+  width: p.width,
+  height: p.height,
+  alt: p.alt,
+  full: p.full,
+  fileName: p.fileName,
+}));
+
+// Message text split into words (the reveal animates them one by one; screen readers read the sentence).
+const words = (s: string) => s.split(/\s+/).filter(Boolean);
+// Number of the first message of each chapter (messages are numbered 01-11 across the page).
+const starts = CHAPTERS.map((_, c) => CHAPTERS.slice(0, c).reduce((n, ch) => n + ch.moments.length, 0));
+const SIZES = {
+  hero: "(min-width: 1024px) 640px, calc(100vw - 2rem)",
+  wide: "(min-width: 1280px) 1216px, 100vw",
+  moment: "(min-width: 768px) 58vw, calc(100vw - 2rem)",
+  strip: "(min-width: 768px) 480px, 82vw",
+  tile: "(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw",
+};
+const downloadIcon =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>';
+---
+
+<script is:inline>
+  // Hide the animated elements before first paint (they are revealed by the module script below). Safety net: if the
+  // module never runs, show everything after 2.5 s. Reduced motion: nothing is hidden.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("ka-js");
+    setTimeout(() => {
+      if (!window.__kaReady) document.documentElement.classList.remove("ka-js");
+    }, 2500);
+  }
+</script>
+
+<div class="ka" lang="id">
+  <div class="ka-progress" aria-hidden="true"></div>
+
+  <!-- Hero -->
+  <header class="ka-hero relative isolate overflow-x-clip">
+    <div class="ka-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="mx-auto grid max-w-7xl gap-10 px-4 pt-10 pb-6 sm:px-6 sm:pt-14 lg:grid-cols-12 lg:items-center lg:gap-14 lg:px-8 lg:pt-20 lg:pb-16">
+      <div class="lg:col-span-5">
+        <p class="eyebrow ka-fade">{COPY.eyebrow}</p>
+        <h1 class="ka-serif ka-title mt-4 text-[2.75rem] leading-[1.02] text-brand-darkest sm:text-6xl lg:text-7xl">
+          {words(COPY.title).map((w) => <><span class="ka-tw">{w}</span> </>)}
+        </h1>
+        <p class="ka-fade mt-6 max-w-md text-lg leading-relaxed text-slate-700">{COPY.lead}</p>
+        <p class="ka-fade mt-4 text-sm font-medium tracking-wide text-brand">{COPY.date}</p>
+      </div>
+      <figure class="ka-hero-photo relative lg:col-span-7">
+        <div class="ka-frame relative">
+          <button type="button" class="ka-open block w-full overflow-hidden" data-index={P.hero.index} aria-label={`${COPY.ui.open}: ${P.hero.alt}`}>
+            <img
+              class="ka-kenburns block aspect-[4/5] w-full object-cover object-[50%_30%] sm:aspect-[4/3]"
+              src={P.hero.desktop}
+              srcset={srcset(P.hero)}
+              sizes={SIZES.hero}
+              width={P.hero.width}
+              height={P.hero.height}
+              alt={P.hero.alt}
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </button>
+          <a class="ka-dl" href={P.hero.full} download={P.hero.fileName} aria-label={COPY.ui.download} set:html={downloadIcon} />
+        </div>
+      </figure>
+    </div>
+    <a href="#surat" class="ka-scroll mx-auto mb-6 flex w-fit flex-col items-center gap-2 text-xs font-semibold tracking-[0.2em] text-slate-500 uppercase">
+      {COPY.scroll}
+      <span class="ka-scroll-line" aria-hidden="true"></span>
+    </a>
+  </header>
+
+  <!-- Letter -->
+  <section id="surat" class="mx-auto max-w-2xl scroll-mt-20 px-5 py-14 sm:py-20">
+    <p class="ka-serif ka-reveal text-2xl leading-snug text-brand-darker italic sm:text-3xl">{COPY.greeting}</p>
+    {COPY.letter.map((p) => <p class="ka-reveal mt-6 text-lg leading-relaxed text-slate-700">{p}</p>)}
+  </section>
+
+  <!-- The kajian: theme, date, time, place -->
+  <section class="mx-auto max-w-4xl px-4 pb-16 sm:px-6 sm:pb-24" aria-labelledby="ka-facts-title">
+    <div class="ka-reveal border border-slate-200 bg-white/90">
+      <h2 id="ka-facts-title" class="eyebrow border-b border-slate-200 px-5 py-4 sm:px-8">{COPY.facts.title}</h2>
+      <dl class="ka-facts grid sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <dt>{COPY.facts.theme}</dt>
+          <dd class="ka-serif text-2xl leading-snug text-brand-darkest italic sm:text-3xl">“{EVENT.theme}”</dd>
+          <dd class="mt-1 text-sm text-slate-600">{COPY.facts.speaker}: {EVENT.speaker}</dd>
+        </div>
+        <div>
+          <dt>{COPY.facts.date}</dt>
+          <dd class="font-semibold text-slate-900">{EVENT.date}</dd>
+          <dd class="text-sm text-slate-600">{EVENT.hijri}</dd>
+        </div>
+        <div>
+          <dt>{COPY.facts.time}</dt>
+          <dd class="font-semibold text-slate-900">{EVENT.time}</dd>
+          <dd class="text-sm text-slate-600">{EVENT.timeNote}</dd>
+        </div>
+        <div>
+          <dt>{COPY.facts.place}</dt>
+          <dd class="font-semibold text-slate-900">{CONTACT.address.name}</dd>
+          <dd class="text-sm text-slate-600">{CONTACT.address.street}, {CONTACT.address.postalCode} {CONTACT.address.city}</dd>
+          <dd class="mt-2">
+            <a href={VENUE_MAPS_URL} target="_blank" rel="noopener" class="text-sm font-semibold text-brand hover:text-brand-dark hover:underline">{COPY.facts.route} ↗</a>
+          </dd>
+        </div>
+        <div>
+          <dt>{COPY.facts.organiser}</dt>
+          <dd class="font-semibold text-slate-900">{EVENT.organiser}</dd>
+          <dd class="text-sm text-slate-600">{COPY.facts.organiserJoin} {EVENT.partner}</dd>
+        </div>
+      </dl>
+      <p class="border-t border-slate-200 px-5 py-4 sm:px-8">
+        <a href={EVENT.page} class="text-sm font-semibold text-brand hover:text-brand-dark hover:underline">{COPY.facts.page} →</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Panorama: opens up while it scrolls into view -->
+  <figure class="ka-pano relative mx-auto max-w-7xl lg:px-8">
+    <div class="ka-pano-clip relative overflow-hidden">
+      <button type="button" class="ka-open block w-full" data-index={P.hall.index} aria-label={`${COPY.ui.open}: ${P.hall.alt}`}>
+        <img
+          class="ka-pano-img block aspect-[4/3] w-full object-cover sm:aspect-[21/9]"
+          src={P.hall.desktop}
+          srcset={srcset(P.hall)}
+          sizes={SIZES.wide}
+          width={P.hall.width}
+          height={P.hall.height}
+          alt={P.hall.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
+      <a class="ka-dl" href={P.hall.full} download={P.hall.fileName} aria-label={COPY.ui.download} set:html={downloadIcon} />
+    </div>
+  </figure>
+
+  <!-- Chapters: photo + message -->
+  {
+    CHAPTERS.map((chapter, c) => (
+      <>
+        <section class="mx-auto max-w-7xl px-4 pt-20 pb-6 sm:px-6 sm:pt-28 lg:px-8">
+          <div class="ka-reveal mx-auto max-w-2xl text-center">
+            <p class="eyebrow">Bagian {c + 1}</p>
+            <h2 class="ka-serif mt-3 text-4xl leading-tight text-brand-darkest sm:text-5xl">{chapter.title}</h2>
+            <p class="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">{chapter.intro}</p>
+            <span class="ka-rule mx-auto mt-8 block" aria-hidden="true" />
+          </div>
+
+          <div class="mt-14 space-y-20 sm:mt-20 sm:space-y-28">
+            {chapter.moments.map((m, i) => {
+              const p = P[m.photo];
+              const side = (starts[c] + i) % 2 === 0 ? "left" : "right";
+              const no = String(starts[c] + i + 1).padStart(2, "0");
+              return (
+                <article class="ka-moment grid md:grid-cols-12 md:items-center" data-side={side}>
+                  <figure class:list={["ka-photo relative md:row-start-1", side === "left" ? "md:col-span-7 md:col-start-1" : "md:col-span-7 md:col-start-6"]}>
+                    <div class="ka-frame relative">
+                      <button type="button" class="ka-open block w-full overflow-hidden" data-index={p.index} aria-label={`${COPY.ui.open}: ${p.alt}`}>
+                        <img
+                          class="ka-photo-img block aspect-[3/2] w-full object-cover"
+                          src={p.desktop}
+                          srcset={srcset(p)}
+                          sizes={SIZES.moment}
+                          width={p.width}
+                          height={p.height}
+                          alt={p.alt}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </button>
+                      <a class="ka-dl" href={p.full} download={p.fileName} aria-label={COPY.ui.download} set:html={downloadIcon} />
+                    </div>
+                  </figure>
+                  <blockquote
+                    class:list={[
+                      "ka-quote relative z-10 mx-4 -mt-12 border border-slate-200 bg-white px-6 pt-10 pb-6 sm:mx-10 sm:px-8 md:row-start-1 md:mx-0 md:mt-0 md:py-10",
+                      side === "left" ? "md:col-span-6 md:col-start-7 md:-ml-4" : "md:col-span-6 md:col-start-1 md:-mr-4",
+                    ]}
+                  >
+                    <span class="ka-mark ka-serif" aria-hidden="true">“</span>
+                    <p class="ka-serif ka-words text-[1.4rem] leading-[1.45] text-slate-900 italic sm:text-2xl">
+                      {words(m.message).map((w) => <><span class="ka-w">{w}</span> </>)}
+                    </p>
+                    <footer class="mt-6 flex items-center gap-3 text-xs font-semibold tracking-[0.18em] text-slate-500 uppercase">
+                      <span class="h-px w-8 bg-brand-300" aria-hidden="true" />
+                      {COPY.messageFrom} · {no}
+                    </footer>
+                  </blockquote>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {c === 0 && (
+          <section class="ka-strip-wrap pt-24 sm:pt-32" aria-label={COPY.stripTitle}>
+            <div class="mx-auto flex max-w-7xl items-end justify-between gap-4 px-4 sm:px-6 lg:px-8">
+              <h2 class="ka-serif ka-reveal text-3xl text-brand-darkest sm:text-4xl">{COPY.stripTitle}</h2>
+              <p class="ka-reveal pb-1 text-xs font-semibold tracking-[0.18em] whitespace-nowrap text-slate-500 uppercase">{COPY.stripHint} →</p>
+            </div>
+            <ul class="ka-strip mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-6 sm:gap-6 sm:px-6 lg:px-8">
+              {STRIP.map((key) => {
+                const p = P[key];
+                return (
+                  <li class="ka-strip-item relative w-[82vw] shrink-0 snap-center sm:w-[480px]">
+                    <div class="ka-frame relative">
+                      <button type="button" class="ka-open block w-full overflow-hidden" data-index={p.index} aria-label={`${COPY.ui.open}: ${p.alt}`}>
+                        <img
+                          class="block aspect-[3/2] w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.04]"
+                          src={p.desktop}
+                          srcset={srcset(p)}
+                          sizes={SIZES.strip}
+                          width={p.width}
+                          height={p.height}
+                          alt={p.alt}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </button>
+                      <a class="ka-dl" href={p.full} download={p.fileName} aria-label={COPY.ui.download} set:html={downloadIcon} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </>
+    ))
+  }
+
+  <!-- Closing letter -->
+  <section class="mx-auto max-w-7xl px-4 pt-28 sm:px-6 sm:pt-36 lg:px-8">
+    <div class="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+      <figure class="ka-photo relative lg:col-span-6" data-side="left">
+        <div class="ka-frame relative">
+          <button type="button" class="ka-open block w-full overflow-hidden" data-index={P.gift.index} aria-label={`${COPY.ui.open}: ${P.gift.alt}`}>
+            <img
+              class="ka-photo-img block aspect-[4/5] w-full object-cover object-[45%_50%] sm:aspect-[3/2]"
+              src={P.gift.desktop}
+              srcset={srcset(P.gift)}
+              sizes={SIZES.moment}
+              width={P.gift.width}
+              height={P.gift.height}
+              alt={P.gift.alt}
+              loading="lazy"
+              decoding="async"
+            />
+          </button>
+          <a class="ka-dl" href={P.gift.full} download={P.gift.fileName} aria-label={COPY.ui.download} set:html={downloadIcon} />
+        </div>
+      </figure>
+      <div class="text-center lg:col-span-6 lg:text-left">
+        <p class="ka-arabic ka-reveal text-4xl leading-loose text-brand sm:text-5xl" lang="ar" dir="rtl">{COPY.closing.arabic}</p>
+        <h2 class="ka-serif ka-reveal mt-2 text-4xl leading-tight text-brand-darkest sm:text-5xl">{COPY.closing.title}</h2>
+        <p class="ka-reveal mx-auto mt-6 max-w-xl text-lg leading-relaxed text-slate-700 lg:mx-0">{COPY.closing.text}</p>
+        <div class="ka-reveal mt-10">
+          <p class="ka-serif text-lg text-slate-600 italic">{COPY.closing.regards}</p>
+          <p class="mt-2 text-lg font-semibold text-brand-darker">{COPY.closing.from}</p>
+          <p class="mt-1 text-sm text-slate-500">{COPY.closing.partner}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- With the TPA teachers -->
+  <section class="mx-auto max-w-5xl px-4 pt-20 sm:px-6 sm:pt-28 lg:px-8">
+    <figure class="ka-photo relative" data-side="right">
+      <div class="ka-frame relative">
+        <button type="button" class="ka-open block w-full overflow-hidden" data-index={P.tpaTeachers.index} aria-label={`${COPY.ui.open}: ${P.tpaTeachers.alt}`}>
+          <img
+            class="ka-photo-img block aspect-[3/2] w-full object-cover"
+            src={P.tpaTeachers.desktop}
+            srcset={srcset(P.tpaTeachers)}
+            sizes="(min-width: 1024px) 960px, calc(100vw - 2rem)"
+            width={P.tpaTeachers.width}
+            height={P.tpaTeachers.height}
+            alt={P.tpaTeachers.alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </button>
+        <a class="ka-dl" href={P.tpaTeachers.full} download={P.tpaTeachers.fileName} aria-label={COPY.ui.download} set:html={downloadIcon} />
+      </div>
+      <figcaption class="ka-serif mt-6 text-center text-xl text-brand-darker italic sm:text-2xl">{COPY.tpaCaption}</figcaption>
+    </figure>
+  </section>
+
+  <!-- Group photo -->
+  <figure class="ka-pano relative mx-auto mt-20 max-w-7xl sm:mt-28 lg:px-8">
+    <div class="ka-pano-clip relative overflow-hidden">
+      <button type="button" class="ka-open block w-full" data-index={P.group.index} aria-label={`${COPY.ui.open}: ${P.group.alt}`}>
+        <img
+          class="ka-pano-img block aspect-[4/3] w-full object-cover sm:aspect-[16/9]"
+          src={P.group.desktop}
+          srcset={srcset(P.group)}
+          sizes={SIZES.wide}
+          width={P.group.width}
+          height={P.group.height}
+          alt={P.group.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </button>
+      <a class="ka-dl" href={P.group.full} download={P.group.fileName} aria-label={COPY.ui.download} set:html={downloadIcon} />
+    </div>
+    <figcaption class="ka-serif ka-reveal mt-6 px-4 text-center text-xl text-brand-darker italic sm:text-2xl">{COPY.groupCaption}</figcaption>
+  </figure>
+
+  <!-- All photos -->
+  <section class="mx-auto max-w-7xl px-4 pt-24 pb-20 sm:px-6 sm:pt-32 lg:px-8">
+    <div class="ka-reveal mx-auto max-w-2xl text-center">
+      <h2 class="ka-serif text-4xl text-brand-darkest sm:text-5xl">{COPY.gallery.title}</h2>
+      <p class="mt-4 text-base leading-relaxed text-slate-600">{COPY.gallery.text}</p>
+    </div>
+    <ul class="ka-grid mt-12 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+      {
+        photos.map((p) => (
+          <li class="ka-tile group relative">
+            <button type="button" class="ka-open block w-full overflow-hidden bg-brand-50" data-index={p.index} aria-label={`${COPY.ui.open}: ${p.alt}`}>
+              <img
+                class="block aspect-square w-full object-cover transition duration-700 ease-out group-hover:scale-[1.06]"
+                src={p.mobile}
+                sizes={SIZES.tile}
+                srcset={srcset(p)}
+                width={p.width}
+                height={p.height}
+                alt={p.alt}
+                loading="lazy"
+                decoding="async"
+              />
+            </button>
+            <a class="ka-dl ka-dl-sm" href={p.full} download={p.fileName} aria-label={`${COPY.ui.download} (${p.fullSize})`} set:html={downloadIcon} />
+          </li>
+        ))
+      }
+    </ul>
+    <p class="ka-reveal mt-8 text-center text-xs font-semibold tracking-[0.18em] text-slate-500 uppercase">{COPY.credit}</p>
+  </section>
+</div>
+
+<script is:inline type="application/json" id="ka-photos" set:html={JSON.stringify(lightboxData)} />
+<script is:inline type="application/json" id="ka-ui" set:html={JSON.stringify(COPY.ui)} />
+
+<script>
+  import { animate, inView, scroll, stagger } from "motion";
+  import PhotoSwipeLightbox from "photoswipe/lightbox";
+  import "photoswipe/style.css";
+
+  type Item = { src: string; srcset: string; width: number; height: number; alt: string; full: string; fileName: string };
+  const items = JSON.parse(document.getElementById("ka-photos")?.textContent ?? "[]") as Item[];
+  const ui = JSON.parse(document.getElementById("ka-ui")?.textContent ?? "{}") as Record<string, string>;
+
+  // ---- Lightbox: pinch/zoom, swipe, keyboard, caption, download of the full-size JPEG ----------------------------
+  const lightbox = new PhotoSwipeLightbox({
+    dataSource: items,
+    pswpModule: () => import("photoswipe"),
+    bgOpacity: 0.94,
+    showHideAnimationType: "fade",
+    padding: { top: 56, bottom: 72, left: 0, right: 0 },
+    closeTitle: ui.close,
+    zoomTitle: ui.zoom,
+    arrowPrevTitle: ui.prev,
+    arrowNextTitle: ui.next,
+  });
+  lightbox.on("uiRegister", () => {
+    const pswp = lightbox.pswp!;
+    pswp.ui!.registerElement({
+      name: "download",
+      order: 8,
+      isButton: true,
+      tagName: "a",
+      title: ui.download,
+      html: {
+        isCustomSVG: true,
+        inner: '<path d="M16 7v13m0 0-5-5m5 5 5-5M9 25h14" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+      },
+      onInit: (el) => {
+        const a = el as HTMLAnchorElement;
+        const set = () => {
+          const d = pswp.currSlide?.data as unknown as Item | undefined;
+          if (!d) return;
+          a.href = d.full;
+          a.download = d.fileName;
+        };
+        pswp.on("change", set);
+        set();
+      },
+    });
+    pswp.ui!.registerElement({
+      name: "ka-caption",
+      order: 9,
+      isButton: false,
+      appendTo: "root",
+      onInit: (el) => {
+        el.className = "ka-pswp-caption";
+        const set = () => {
+          const d = pswp.currSlide?.data as unknown as Item | undefined;
+          el.textContent = d?.alt ?? "";
+        };
+        pswp.on("change", set);
+        set();
+      },
+    });
+  });
+  lightbox.init();
+  document.querySelectorAll<HTMLButtonElement>(".ka-open").forEach((b) =>
+    b.addEventListener("click", () => lightbox.loadAndOpen(Number(b.dataset.index ?? 0))),
+  );
+
+  // ---- Motion --------------------------------------------------------------------------------------------------
+  (window as unknown as { __kaReady: boolean }).__kaReady = true;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ease = [0.22, 1, 0.36, 1] as const;
+  const $$ = (sel: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(sel)];
+  const rise = { opacity: [0, 1], transform: ["translateY(1.5rem)", "translateY(0rem)"], filter: ["blur(6px)", "blur(0px)"] };
+
+  if (!reduce) {
+    // Reading progress hairline.
+    const bar = document.querySelector<HTMLElement>(".ka-progress");
+    if (bar) scroll(animate(bar, { transform: ["scaleX(0)", "scaleX(1)"] }, { ease: "linear" }));
+
+    // Hero: title words, then lead, then the photo settles (slow Ken Burns) and drifts with the scroll.
+    animate($$(".ka-tw"), rise, { duration: 1.1, delay: stagger(0.09, { startDelay: 0.15 }), ease });
+    animate($$(".ka-hero .ka-fade"), rise, { duration: 1, delay: stagger(0.12, { startDelay: 0.45 }), ease });
+    const heroPhoto = document.querySelector<HTMLElement>(".ka-hero-photo");
+    if (heroPhoto) {
+      animate(heroPhoto, { opacity: [0, 1] }, { duration: 1.2, delay: 0.3, ease });
+      const heroClip = heroPhoto.querySelector<HTMLElement>(".ka-open");
+      if (heroClip) animate(heroClip, { clipPath: ["inset(8% 8% 8% 8%)", "inset(0% 0% 0% 0%)"] }, { duration: 1.4, delay: 0.3, ease });
+      const img = heroPhoto.querySelector<HTMLElement>(".ka-kenburns");
+      if (img) {
+        animate(img, { transform: ["scale(1.18)", "scale(1.04)"] }, { duration: 2.6, delay: 0.3, ease });
+        scroll(animate(heroPhoto, { transform: ["translateY(0)", "translateY(4rem)"] }, { ease: "linear" }), {
+          target: document.querySelector(".ka-hero") as Element,
+          offset: ["start start", "end start"],
+        });
+      }
+    }
+    const cue = document.querySelector<HTMLElement>(".ka-scroll");
+    if (cue) animate(cue, { opacity: [0, 1] }, { duration: 1, delay: 1.4 });
+
+    // Plain reveals.
+    for (const el of $$(".ka-reveal")) inView(el, () => void animate(el, rise, { duration: 1.1, ease }), { margin: "0px 0px -12% 0px" });
+
+    // Panoramas open up and zoom out as they scroll into view.
+    for (const fig of $$(".ka-pano")) {
+      const clip = fig.querySelector<HTMLElement>(".ka-pano-clip")!;
+      const img = fig.querySelector<HTMLElement>(".ka-pano-img")!;
+      scroll(animate(clip, { clipPath: ["inset(14% 10% 14% 10%)", "inset(0% 0% 0% 0%)"] }, { ease: "linear" }), {
+        target: fig,
+        offset: ["start end", "center center"],
+      });
+      scroll(animate(img, { transform: ["scale(1.25)", "scale(1)"] }, { ease: "linear" }), { target: fig, offset: ["start end", "end start"] });
+    }
+
+    // Moments: the photo is unveiled like a curtain, the quote mark draws in, the words of the message appear one by one.
+    for (const m of $$(".ka-moment, .ka-photo[data-side]")) {
+      const photo = m.matches(".ka-photo") ? m : m.querySelector<HTMLElement>(".ka-photo")!;
+      const img = photo.querySelector<HTMLElement>(".ka-photo-img");
+      const fromLeft = (m.dataset.side ?? photo.dataset.side) !== "right";
+      inView(
+        m,
+        () => {
+          animate(photo, { opacity: [0, 1] }, { duration: 0.6, ease });
+          const clip = photo.querySelector<HTMLElement>(".ka-open");
+          if (clip)
+            animate(clip, { clipPath: [fromLeft ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)", "inset(0% 0% 0% 0%)"] }, { duration: 1.3, ease });
+          if (img) animate(img, { transform: ["scale(1.25)", "scale(1.08)"] }, { duration: 1.8, ease });
+          const quote = m.querySelector<HTMLElement>(".ka-quote");
+          if (quote) {
+            animate(quote, rise, { duration: 1, delay: 0.35, ease });
+            const mark = quote.querySelector<HTMLElement>(".ka-mark");
+            if (mark) animate(mark, { opacity: [0, 1], transform: ["translateY(-0.5rem) scale(0.6)", "translateY(0rem) scale(1)"] }, { duration: 0.9, delay: 0.55, ease });
+            animate(quote.querySelectorAll(".ka-w"), { opacity: [0, 1], filter: ["blur(4px)", "blur(0px)"], transform: ["translateY(0.4em)", "translateY(0em)"] }, {
+              duration: 0.7,
+              delay: stagger(0.045, { startDelay: 0.6 }),
+              ease,
+            });
+          }
+        },
+        { margin: "0px 0px -18% 0px" },
+      );
+      // Gentle parallax of the photo inside its frame (CSS `translate`, independent of the zoom on `transform`).
+      if (img)
+        scroll(animate(img, { translate: ["0 -3%", "0 3%"] }, { ease: "linear" }), {
+          target: m,
+          offset: ["start end", "end start"],
+        });
+    }
+
+    // Strip: items float in one after the other.
+    const strip = document.querySelector<HTMLElement>(".ka-strip");
+    if (strip)
+      inView(strip, () => void animate(strip.querySelectorAll(".ka-strip-item"), rise, { duration: 1, delay: stagger(0.12), ease }), {
+        margin: "0px 0px -15% 0px",
+      });
+
+    // Gallery tiles.
+    const grid = document.querySelector<HTMLElement>(".ka-grid");
+    if (grid)
+      inView(
+        grid,
+        () => void animate(grid.querySelectorAll(".ka-tile"), { opacity: [0, 1], transform: ["scale(0.94)", "scale(1)"] }, { duration: 0.8, delay: stagger(0.05), ease }),
+        { margin: "0px 0px -10% 0px" },
+      );
+  }
+</script>
+
+<style>
+  .ka {
+    --ka-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
+    /* Calm, opaque paper so the site-wide map/pattern backdrop does not compete with the photos and messages. */
+    position: relative;
+    background:
+      radial-gradient(60rem 40rem at 100% 0%, rgb(235 241 248 / 0.9), transparent 70%),
+      linear-gradient(180deg, #ffffff 0%, #f8fafc 35%, #f8fafc 75%, #ffffff 100%);
+  }
+  .ka-serif {
+    font-family: var(--ka-serif);
+    font-optical-sizing: auto;
+    font-weight: 380;
+    letter-spacing: -0.01em;
+  }
+  .ka-title {
+    font-weight: 340;
+    letter-spacing: -0.025em;
+  }
+  .ka-tw {
+    display: inline-block;
+  }
+  .ka-arabic {
+    font-family: "Amiri", "Scheherazade New", "Traditional Arabic", "Noto Naskh Arabic", "Geeza Pro", serif;
+  }
+
+  /* Thin offset frame behind every photo (the site's flat, thin-bordered look). */
+  .ka-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--color-brand-200);
+    transform: translate(0.6rem, 0.6rem);
+    pointer-events: none;
+  }
+  .ka-moment[data-side="right"] .ka-frame::before {
+    transform: translate(-0.6rem, 0.6rem);
+  }
+  /* At rest the moment photos stay slightly zoomed, so the parallax never shows an edge. */
+  .ka-photo-img {
+    transform: scale(1.08);
+  }
+  .ka-open {
+    position: relative;
+    cursor: zoom-in;
+    background: var(--color-brand-50);
+  }
+  .ka-open:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+
+  /* Download button on every photo. */
+  .ka-dl {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--color-brand-darker);
+    background: rgb(255 255 255 / 0.9);
+    border: 1px solid rgb(255 255 255 / 0.6);
+    backdrop-filter: blur(6px);
+    transition:
+      background-color 0.3s,
+      color 0.3s,
+      transform 0.3s;
+  }
+  .ka-dl:hover {
+    background: var(--color-brand);
+    color: white;
+    transform: translateY(-2px);
+  }
+  .ka-dl :global(svg) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .ka-dl-sm {
+    right: 0.4rem;
+    bottom: 0.4rem;
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  /* Big decorative quote mark sitting on the top edge of the message card. */
+  .ka-mark {
+    position: absolute;
+    top: -2.1rem;
+    left: 1.25rem;
+    font-size: 5.5rem;
+    line-height: 1;
+    font-style: italic;
+    color: var(--color-brand);
+  }
+
+  .ka-facts > div {
+    padding: 1.25rem 1.25rem;
+    border-bottom: 1px solid var(--color-slate-200);
+  }
+  @media (min-width: 640px) {
+    .ka-facts > div {
+      padding: 1.5rem 2rem;
+    }
+    /* Theme spans both columns, so the right-hand column holds the odd children after it. */
+    .ka-facts > div:nth-child(odd):not(:first-child) {
+      border-left: 1px solid var(--color-slate-200);
+    }
+    .ka-facts > div:nth-last-child(2) {
+      border-bottom: 0;
+    }
+  }
+  .ka-facts > div:last-child {
+    border-bottom: 0;
+  }
+  .ka-facts dt {
+    margin-bottom: 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-brand);
+  }
+
+  .ka-rule {
+    width: 3rem;
+    height: 1px;
+    background: var(--color-brand-300);
+  }
+
+  /* Reading progress. */
+  .ka-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 2px;
+    background: var(--color-brand);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  /* Soft light orbs drifting behind the hero. */
+  .ka-orbs {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .ka-orbs span {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(60px);
+    opacity: 0.45;
+    animation: ka-drift 18s ease-in-out infinite alternate;
+  }
+  .ka-orbs span:nth-child(1) {
+    width: 22rem;
+    height: 22rem;
+    top: -6rem;
+    left: -8rem;
+    background: var(--color-brand-100);
+  }
+  .ka-orbs span:nth-child(2) {
+    width: 18rem;
+    height: 18rem;
+    top: 30%;
+    right: -6rem;
+    background: var(--color-brand-200);
+    animation-duration: 22s;
+    animation-delay: -6s;
+  }
+  .ka-orbs span:nth-child(3) {
+    width: 14rem;
+    height: 14rem;
+    bottom: -4rem;
+    left: 35%;
+    background: var(--color-brand-50);
+    animation-duration: 26s;
+    animation-delay: -12s;
+  }
+  @keyframes ka-drift {
+    to {
+      transform: translate(3rem, 2rem) scale(1.15);
+    }
+  }
+
+  .ka-scroll-line {
+    display: block;
+    width: 1px;
+    height: 2.5rem;
+    background: linear-gradient(to bottom, var(--color-brand) 50%, transparent 50%);
+    background-size: 1px 200%;
+    animation: ka-line 2.2s ease-in-out infinite;
+  }
+  @keyframes ka-line {
+    from {
+      background-position: 0 100%;
+    }
+    to {
+      background-position: 0 -100%;
+    }
+  }
+
+  .ka-strip {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand-200) transparent;
+    scroll-padding-inline: 1rem;
+  }
+
+  /* Initial states while the animations are pending (only with JS + motion allowed, see the inline script). */
+  :global(.ka-js) .ka-tw,
+  :global(.ka-js) .ka-hero .ka-fade,
+  :global(.ka-js) .ka-hero-photo,
+  :global(.ka-js) .ka-scroll,
+  :global(.ka-js) .ka-reveal,
+  :global(.ka-js) .ka-photo,
+  :global(.ka-js) .ka-quote,
+  :global(.ka-js) .ka-mark,
+  :global(.ka-js) .ka-w,
+  :global(.ka-js) .ka-strip-item,
+  :global(.ka-js) .ka-tile {
+    opacity: 0;
+  }
+  .ka-w {
+    display: inline-block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ka-orbs span,
+    .ka-scroll-line {
+      animation: none;
+    }
+  }
+
+  /* PhotoSwipe caption (element is appended to the lightbox root, outside this component). */
+  :global(.ka-pswp-caption) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+    color: rgb(255 255 255 / 0.85);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: center;
+    background: linear-gradient(to top, rgb(1 28 59 / 0.75), transparent);
+    pointer-events: none;
+  }
+  :global(.pswp) {
+    --pswp-bg: #011c3b;
+  }
+  :global(.pswp__button--download) {
+    color: #fff;
+  }
+</style>

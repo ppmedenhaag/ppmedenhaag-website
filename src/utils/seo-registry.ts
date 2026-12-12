@@ -12,6 +12,7 @@ import {
   type StaticKey,
 } from "../data/seo";
 import { LATEST_YEAR, fill, prayerStrings } from "../data/prayer";
+import { COPY as TRIBUTE_COPY, PHOTOS as TRIBUTE_PHOTOS, TRIBUTE_DIR, TRIBUTE_ROUTE_KEY } from "../data/aisah-dahlan";
 import { formatDate, plainInline } from "./event";
 import {
   firstBodyImage,
@@ -164,6 +165,18 @@ async function build(): Promise<SeoRegistry> {
       eyebrow: EYEBROW.ibadah[locale],
     });
   }
+
+  // --- unlisted pages (noindex, not in sitemap/search; src/data/unlisted-pages.json): only for their share card ---
+  await add({
+    locale: "id",
+    routeKey: TRIBUTE_ROUTE_KEY,
+    kind: "static",
+    title: TRIBUTE_COPY.shareTitle,
+    description: TRIBUTE_COPY.description,
+    subtitle: TRIBUTE_COPY.shareSubtitle,
+    eyebrow: "PPME Den Haag",
+    image: { image: `${TRIBUTE_DIR}/${TRIBUTE_PHOTOS.hero.id}-desktop.webp` },
+  });
 
   // --- section overviews (about, dakwah): content entries, one per locale -------------------------
   for (const section of ["about", "dakwah"] as const) {

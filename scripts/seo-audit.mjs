@@ -40,6 +40,8 @@ const pageOf = (file) => {
 const localeOf = (path) => (/^\/(id|en)\//.test(path) ? path.split("/")[1] : "nl");
 
 const pages = new Map(); // path -> {alternates, title, description, noindex}
+// Link-only pages (noindex, not in sitemap/search/menu), e.g. a thank-you page for a speaker.
+const UNLISTED = new Set(JSON.parse(readFileSync(resolve("src/data/unlisted-pages.json"), "utf8")));
 const imageChecked = new Map();
 const missingLinks = new Map();
 const IGNORED_LINK = /^(\/_astro\/|\/pagefind\/|\/images\/|\/og\/|\/data\/|\/docs\/|\/forms\/|\/icons\/)/;
@@ -68,6 +70,7 @@ for (const file of htmlFiles) {
   const head = root.querySelector("head");
   const meta = (sel) => head.querySelector(sel)?.getAttribute("content");
   const is404 = path === "/404.html";
+  const unlisted = UNLISTED.has(path);
   const titles = head.querySelectorAll("title");
   const title = titles[0]?.text.trim();
   const description = meta('meta[name="description"]');
@@ -83,10 +86,11 @@ for (const file of htmlFiles) {
   const htmlLang = root.querySelector("html")?.getAttribute("lang");
   const ogLang = (meta('meta[property="og:locale"]') ?? "").slice(0, 2);
   if (!htmlLang || (ogLang && htmlLang !== ogLang)) err(path, `html lang "${htmlLang}" does not match og:locale "${ogLang}"`);
-  else if (htmlLang !== localeOf(path)) warn(path, `text language "${htmlLang}" differs from URL locale "${localeOf(path)}" (contentLang)`);
-  if (noindex && !is404) err(path, "noindex on an indexable page");
+  else if (htmlLang !== localeOf(path) && !unlisted) warn(path, `text language "${htmlLang}" differs from URL locale "${localeOf(path)}" (contentLang)`);
+  if (noindex && !is404 && !unlisted) err(path, "noindex on an indexable page");
+  if (unlisted && !noindex) err(path, "unlisted page must be noindex");
   if (is404 && !noindex) err(path, "404 page must be noindex");
-  if (production && noindex && !is404) err(path, "noindex in production");
+  if (production && noindex && !is404 && !unlisted) err(path, "noindex in production");
 
   const expectedCanonical = `${expectedOrigin}${is404 ? "/404/" : path}`;
   if (!canonical) err(path, "missing canonical");
@@ -128,7 +132,7 @@ for (const file of htmlFiles) {
     const self = alts.find(([, href]) => href === expectedCanonical);
     if (alts.length && !self) err(path, "hreflang set has no self-reference");
     if (alts.length && !alts.some(([l]) => l === "x-default")) err(path, "hreflang missing x-default");
-    if (!alts.length) warn(path, "no hreflang alternates");
+    if (!alts.length && !unlisted) warn(path, "no hreflang alternates");
   }
 
   // JSON-LD
@@ -210,6 +214,7 @@ if (existsSync(join(DIST, "sitemap-0.xml"))) {
     if (!l.startsWith(expectedOrigin)) err("(sitemap)", `URL not on ${expectedOrigin}: ${l}`);
     else if (!fileExists(l.slice(expectedOrigin.length))) err("(sitemap)", `URL has no page in dist: ${l}`);
   }
+  for (const path of UNLISTED) if (inMap.has(path)) err(path, "unlisted page is in the sitemap");
   for (const [path, p] of pages)
     if (path !== "/404.html" && !p.noindex && !inMap.has(path) && !expectedOrigin.startsWith("x")) warn(path, "not in sitemap");
 }

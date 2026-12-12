@@ -8,6 +8,7 @@ import { LANG_LIST } from "../data/i18n";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { getEntry } from "astro:content";
 import type { LangOptions } from "../data/i18n";
+import unlistedPages from "../data/unlisted-pages.json";
 
 const locale = (Astro.currentLocale ?? defaultLocale) as LangOptions;
 const currentPath = new URL(Astro.url).pathname;
@@ -65,6 +66,9 @@ const langLinksPromises = LANG_LIST.map(async (a) => {
       break; // Found a matching prefix, stop checking
     }
   }
+
+  // Unlisted pages exist in one language only.
+  if (unlistedPages.includes(currentPath) && a.code !== locale) shouldInclude = false;
 
   if (!shouldInclude) return null;
 
