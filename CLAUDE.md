@@ -129,6 +129,11 @@ new interactive UI rather than reaching for a different framework.
   29 Feb = rounded midpoint of 28 Feb/1 Mar) + `prayer/generate.ts` adds +1h in EU summer time (last Sunday of
   March → day before last Sunday of October). Works for 2025 and every later year, no new file needed. Verified
   identical to the old hand-made 2025 and 2026 tables (365/365 days) and 2024 Jun–Dec; 2024 Jan–Apr was an older table.
+- **Printed years win:** `PRINTED_YEARS` in `prayer.ts` (now 2027) use their transcribed `gebedstijden-<year>.json` even in
+  generated mode. The 2027 printed calendar (owner's photos, transcribed Dec 2026) differs from the base table by 1 minute in
+  172 of 2190 times (mostly Nov–Dec): the base table drifts with the leap-year cycle. It also exposed a typo in the base table
+  (25 May Maghrib 20:56 → 20:52, fixed). For a new year: transcribe its printed calendar, register it in `MANUAL_SCHEDULES` +
+  `PRINTED_YEARS`, and diff against the generated times (anything over 1 minute is a misread or a typo).
 - **Fallback flip:** `PUBLIC_PRAYER_SOURCE=manual` (build env var) or `DEFAULT` in `prayer/config.ts` switches to the
   hand-maintained `prayer/gebedstijden-<year>.json` files (register them in `MANUAL_SCHEDULES` in `prayer.ts`).
 - The yearly page renders the build-time Amsterdam year **and the next one** (`PrayerYear.astro`); an inline script shows the

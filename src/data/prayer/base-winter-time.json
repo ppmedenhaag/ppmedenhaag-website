@@ -1,5 +1,5 @@
 {
-  "_comment": "Winter-time (CET, UTC+1) base table, one row per calendar day incl. 29 Feb: [Fadjr, Shoroeq, Dhohr, Asr, Maghrib, Isha]. Derived from the 2025/2026 schedules (identical after removing the DST hour); 29 Feb = rounded midpoint of 28 Feb and 1 Mar. Summer time (+1h) is applied in code.",
+  "_comment": "Winter-time (CET, UTC+1) base table, one row per calendar day incl. 29 Feb: [Fadjr, Shoroeq, Dhohr, Asr, Maghrib, Isha]. Derived from the 2025/2026 schedules (identical after removing the DST hour); 29 Feb = rounded midpoint of 28 Feb and 1 Mar. 25 May Maghrib corrected 20:56 -> 20:52 (typo in the 2025/2026 tables; printed 2027 calendar: 21:52 CEST). Summer time (+1h) is applied in code.",
   "months": [
     [
       ["06:41","08:45","12:54","14:29","16:47","18:44"],
@@ -155,7 +155,7 @@
       ["02:54","04:31","12:47","16:59","20:48","22:25"],
       ["02:53","04:30","12:47","17:00","20:49","22:26"],
       ["02:53","04:29","12:47","17:00","20:50","22:27"],
-      ["02:52","04:28","12:47","17:01","20:56","22:27"],
+      ["02:52","04:28","12:47","17:01","20:52","22:27"],
       ["02:52","04:27","12:47","17:01","20:53","22:28"],
       ["02:51","04:26","12:47","17:02","20:54","22:29"],
       ["02:51","04:25","12:48","17:02","20:56","22:29"],

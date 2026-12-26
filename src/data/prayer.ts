@@ -7,11 +7,13 @@
  * import from both `.astro` files and React islands.
  *
  * Source of the times is switchable, see `prayer/config.ts`:
- *  - "generated" (default): winter-time base table + DST rule (`prayer/generate.ts`), every year from 2025.
+ *  - "generated" (default): winter-time base table + DST rule (`prayer/generate.ts`), every year from 2025,
+ *    except years in PRINTED_YEARS: their transcribed printed calendar wins (the base table drifts ±1 min between years).
  *  - "manual": hand-maintained `prayer/gebedstijden-<year>.json`, registered in MANUAL_SCHEDULES below
  *    (shape: `{ year, months: [ [ [fadjr, shoroeq, dhohr, asr, maghrib, isha] × days ] × 12 ] }`, zero-padded "HH:MM").
  */
 import schedule2026 from "./prayer/gebedstijden-2026.json";
+import schedule2027 from "./prayer/gebedstijden-2027.json";
 import { PRAYER_SOURCE, MIN_GENERATED_YEAR } from "./prayer/config";
 import { generateYear, lastSunday, type Times } from "./prayer/generate";
 import type { LangOptions } from "./i18n";
@@ -81,12 +83,20 @@ export function toMinutes(hhmm: string): number {
 /** Hand-maintained files, used when PRAYER_SOURCE === "manual". */
 const MANUAL_SCHEDULES: Record<number, YearSchedule> = {
   2026: schedule2026 as unknown as YearSchedule,
+  2027: schedule2027 as unknown as YearSchedule,
 };
+
+/**
+ * Years transcribed from the printed Den Haag prayer calendar: their file is used in "generated" mode as well.
+ * 2027: transcribed Dec 2026 from the owner's printed calendar (172 of 2190 times differ by 1 minute from the base table).
+ * (2026 is not listed: that file is identical to the generated times.)
+ */
+const PRINTED_YEARS = new Set([2027]);
 
 const generatedCache = new Map<number, YearSchedule>();
 
 export function getSchedule(year: number): YearSchedule | undefined {
-  if (PRAYER_SOURCE === "manual") return MANUAL_SCHEDULES[year];
+  if (PRAYER_SOURCE === "manual" || PRINTED_YEARS.has(year)) return MANUAL_SCHEDULES[year];
   if (!Number.isInteger(year) || year < MIN_GENERATED_YEAR) return undefined;
   let cached = generatedCache.get(year);
   if (!cached) {
@@ -96,13 +106,17 @@ export function getSchedule(year: number): YearSchedule | undefined {
   return cached;
 }
 
+const manualYears = Object.keys(MANUAL_SCHEDULES).map(Number);
+
 /**
- * Year shown on the yearly page: the current Amsterdam year at build time (generated),
- * or the newest hand-maintained file (manual). Rebuild on 1 January to roll over.
+ * Year shown on the yearly page: the current Amsterdam year at build time (generated), or in manual mode
+ * that year if it has a file, else the newest file. Rebuild on 1 January to roll over.
  */
 export const LATEST_YEAR =
   PRAYER_SOURCE === "manual"
-    ? Math.max(...Object.keys(MANUAL_SCHEDULES).map(Number))
+    ? manualYears.includes(amsterdamNow().year)
+      ? amsterdamNow().year
+      : Math.max(...manualYears)
     : Math.max(amsterdamNow().year, MIN_GENERATED_YEAR);
 
 /** First year with its own page at /ibadah/gebedstijden/<year>/ (2027, added Dec 2026). */
