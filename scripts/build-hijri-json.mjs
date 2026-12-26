@@ -5,8 +5,8 @@
 //
 // Start dates come from the Umm al-Qura calendar (Intl "islamic-umalqura", built into Node) and are marked
 // "source": "umm-al-qura". When the real start of a month is announced (moon sighting: Ramadan, Syawal, Dzulhijjah),
-// edit that entry in the JSON by hand and set "source": "announced": re-running this script keeps announced entries,
-// and keeps month names / key days as they are in the file.
+// edit that entry in the JSON by hand and set "source": "announced". Entries whose source is not "umm-al-qura"
+// ("announced", "calendar" = taken from the printed Den Haag calendar) are kept on re-run, as are month names / key days.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,7 +72,7 @@ const DEFAULTS = {
 };
 
 const existing = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : {};
-const announced = new Map((existing.months ?? []).filter((m) => m.source === "announced").map((m) => [`${m.year}-${m.month}`, m]));
+const announced = new Map((existing.months ?? []).filter((m) => m.source !== "umm-al-qura").map((m) => [`${m.year}-${m.month}`, m]));
 const out = {
   ...DEFAULTS,
   ...Object.fromEntries(Object.entries(existing).filter(([k]) => k !== "months")),
@@ -80,4 +80,4 @@ const out = {
 };
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(out, null, 2) + "\n");
-console.log(`hijri.json: ${out.months.length} month starts, ${out.months[0].start} … ${out.months.at(-1).start} (${announced.size} announced kept)`);
+console.log(`hijri.json: ${out.months.length} month starts, ${out.months[0].start} … ${out.months.at(-1).start} (${announced.size} hand-set kept)`);

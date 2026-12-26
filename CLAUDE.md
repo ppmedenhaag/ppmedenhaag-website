@@ -143,7 +143,8 @@ new interactive UI rather than reaching for a different framework.
   Ramadhan, Idul Fitri, Arafah, Idul Adha …) get a divider row above the day, "(verwacht/perkiraan/expected)" while their
   moon-sighted month is not announced. Data is **static JSON only**: `src/data/hijri/hijri.json` (month starts, nl/id/en/ar names,
   key days), extended by `node scripts/build-hijri-json.mjs <from> <to>` (Umm al-Qura via Intl, one-off). When Ramadan/Syawal/
-  Dzulhijjah is announced: edit that month's `start` and set `"source": "announced"` (kept on re-generation). Arabic text goes
+  Dzulhijjah is announced: edit that month's `start` and set `"source": "announced"` (kept on re-generation). 2027 was checked
+  month by month against the printed Den Haag prayer calendar 2027 (owner's copy, Dec 2026): 3 starts corrected, `"source": "calendar"`. Arabic text goes
   through `components/HijriText.astro` (`<bdi dir="rtl" lang="ar">`, system Arabic fonts, letter-spacing reset).
 - Homepage island: `components/PrayerTimes.astro` → `react/PrayerTimes.tsx` (`client:visible`).
 - Yearly page: `/ibadah/gebedstijden/` (+ `/id/…`, `/en/…`) via `PrayerYear.astro`; static route files, no content entry

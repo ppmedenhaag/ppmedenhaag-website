@@ -14,7 +14,8 @@ export interface HijriMonthStart {
   year: number;
   month: number; // 1-12
   start: string; // YYYY-MM-DD, Gregorian date of day 1
-  source: "umm-al-qura" | "announced";
+  /** umm-al-qura = calculated; calendar = checked against the printed Den Haag prayer calendar; announced = officially announced. */
+  source: "umm-al-qura" | "calendar" | "announced";
 }
 
 export interface HijriDate {
@@ -80,14 +81,14 @@ export const hijriStrings: Record<
 > = {
   nl: {
     expected: "verwacht",
-    note: "De Hijri-data (onder elke datum) zijn indicatief (Umm al-Qura-kalender). Begin en einde van Ramadan en de feestdagen volgen de officiële aankondiging. Een islamitische dag begint bij Maghrib op de avond ervoor.",
+    note: "De Hijri-data (onder elke datum) zijn indicatief. Begin en einde van Ramadan en de feestdagen volgen de officiële aankondiging. Een islamitische dag begint bij Maghrib op de avond ervoor.",
   },
   id: {
     expected: "perkiraan",
-    note: "Tanggal Hijriah (di bawah setiap tanggal) bersifat perkiraan (kalender Umm al-Qura). Awal dan akhir Ramadhan serta hari raya mengikuti pengumuman resmi. Hari dalam Islam dimulai saat Maghrib pada malam sebelumnya.",
+    note: "Tanggal Hijriah (di bawah setiap tanggal) bersifat perkiraan. Awal dan akhir Ramadhan serta hari raya mengikuti pengumuman resmi. Hari dalam Islam dimulai saat Maghrib pada malam sebelumnya.",
   },
   en: {
     expected: "expected",
-    note: "The Hijri dates (under each date) are indicative (Umm al-Qura calendar). The start and end of Ramadan and the Eid days follow the official announcement. An Islamic day begins at Maghrib the evening before.",
+    note: "The Hijri dates (under each date) are indicative. The start and end of Ramadan and the Eid days follow the official announcement. An Islamic day begins at Maghrib the evening before.",
   },
 };
