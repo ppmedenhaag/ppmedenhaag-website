@@ -1,0 +1,22 @@
+---
+// /id|en/ibadah/gebedstijden/<year>/: one fixed year (YEAR_PAGES).
+import Layout from "../../../../layouts/Layout.astro";
+import PrayerYear from "../../../../components/PrayerYear.astro";
+import { defaultLocale, type LangOptions } from "../../../../data/i18n";
+import { YEAR_PAGES, fill, prayerStrings } from "../../../../data/prayer";
+
+export function getStaticPaths() {
+  // nl is the unprefixed default locale (src/pages/ibadah/gebedstijden/[year].astro); never emit /nl/...
+  return (["id", "en"] as const)
+    .filter((locale) => locale !== defaultLocale)
+    .flatMap((locale) => YEAR_PAGES.map((year) => ({ params: { locale, year: String(year) } })));
+}
+
+const locale = Astro.params.locale as LangOptions;
+const year = Number(Astro.params.year);
+const title = fill(prayerStrings[locale].pageTitle, { year });
+---
+
+<Layout title={title}>
+  <PrayerYear locale={locale} year={year} />
+</Layout>

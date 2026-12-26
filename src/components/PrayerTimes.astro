@@ -1,7 +1,7 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import PrayerTimesIsland from "./react/PrayerTimes";
-import { PRAYER_PAGE_SLUG } from "../data/prayer";
+import { LATEST_YEAR, PRAYER_PAGE_SLUG, YEAR_PAGES, amsterdamNow, yearPageSlug } from "../data/prayer";
 import type { LangOptions } from "../data/i18n";
 
 interface Props {
@@ -9,11 +9,17 @@ interface Props {
 }
 
 const { locale } = Astro.props;
+
+// Year pages that exist in this build (/ibadah/gebedstijden/<year>/), for the "next year" link.
+const yearPages = Object.fromEntries(YEAR_PAGES.map((y) => [y, getRelativeLocaleUrl(locale, yearPageSlug(y))]));
 ---
 
 {/* client:visible: the island (and its schedule JSON) only loads when scrolled into view. */}
 <PrayerTimesIsland
   locale={locale}
   scheduleHref={getRelativeLocaleUrl(locale, PRAYER_PAGE_SLUG)}
+  yearPages={yearPages}
+  buildYear={LATEST_YEAR}
+  buildMonth={amsterdamNow().month}
   client:visible
 />

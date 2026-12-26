@@ -45,7 +45,7 @@ const langLinksPromises = LANG_LIST.map(async (a) => {
   };
 
   // Code-driven pages that exist in every locale without a content entry.
-  const isStaticPage = route === "/ibadah/gebedstijden/";
+  const isStaticPage = /^\/ibadah\/gebedstijden\/(\d{4}\/)?$/.test(route);
 
   for (const [prefix, collectionName] of Object.entries(contentMap)) {
     if (isStaticPage) break;

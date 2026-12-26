@@ -1,0 +1,18 @@
+---
+// /ibadah/gebedstijden/<year>/: one fixed year (YEAR_PAGES). The undated page next to it shows the current year.
+import Layout from "../../../layouts/Layout.astro";
+import PrayerYear from "../../../components/PrayerYear.astro";
+import { defaultLocale } from "../../../data/i18n";
+import { YEAR_PAGES, fill, prayerStrings } from "../../../data/prayer";
+
+export function getStaticPaths() {
+  return YEAR_PAGES.map((year) => ({ params: { year: String(year) } }));
+}
+
+const year = Number(Astro.params.year);
+const title = fill(prayerStrings[defaultLocale].pageTitle, { year });
+---
+
+<Layout title={title}>
+  <PrayerYear locale={defaultLocale} year={year} />
+</Layout>

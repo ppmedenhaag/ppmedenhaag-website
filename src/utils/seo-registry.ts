@@ -7,11 +7,12 @@ import {
   BESTUUR_SHARE_IMAGE,
   EYEBROW,
   PRAYER_COPY,
+  PRAYER_YEAR_DESCRIPTION,
   STATIC_COPY,
   STATIC_ROUTES,
   type StaticKey,
 } from "../data/seo";
-import { LATEST_YEAR, fill, prayerStrings } from "../data/prayer";
+import { LATEST_YEAR, YEAR_PAGES, fill, prayerStrings } from "../data/prayer";
 import { COPY as TRIBUTE_COPY, PHOTOS as TRIBUTE_PHOTOS, TRIBUTE_DIR, TRIBUTE_ROUTE_KEY } from "../data/aisah-dahlan";
 import { formatDate, plainInline } from "./event";
 import {
@@ -164,6 +165,17 @@ async function build(): Promise<SeoRegistry> {
       subtitle: PRAYER_COPY[locale].subtitle,
       eyebrow: EYEBROW.ibadah[locale],
     });
+    for (const year of YEAR_PAGES) {
+      await add({
+        locale,
+        routeKey: `${STATIC_ROUTES.prayer}/${year}`,
+        kind: "static",
+        title: fill(prayerStrings[locale].pageTitle, { year }),
+        description: fill(PRAYER_YEAR_DESCRIPTION[locale], { year }),
+        subtitle: PRAYER_COPY[locale].subtitle,
+        eyebrow: EYEBROW.ibadah[locale],
+      });
+    }
   }
 
   // --- unlisted pages (noindex, not in sitemap/search; src/data/unlisted-pages.json): only for their share card ---

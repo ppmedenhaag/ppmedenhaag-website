@@ -206,6 +206,13 @@ export const PRAYER_COPY: Record<LangOptions, { description: string; subtitle: s
   },
 };
 
+/** Description of a /ibadah/gebedstijden/<year>/ page ("{year}" placeholder); subtitle is PRAYER_COPY's. */
+export const PRAYER_YEAR_DESCRIPTION: Record<LangOptions, string> = {
+  nl: "Gebedstijden voor Den Haag in {year}: Fajr, Zonsopkomst, Dhuhr, Asr, Maghrib en Isha voor elke dag, met zomer- en wintertijd.",
+  id: "Jadwal sholat Den Haag tahun {year}: Subuh, Terbit, Dzuhur, Ashar, Maghrib dan Isya setiap hari, termasuk waktu musim panas dan dingin.",
+  en: "Prayer times for The Hague in {year}: Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha for every day, including summer and winter time.",
+};
+
 /** Card eyebrow (small uppercase label above the title) per collection kind. */
 export const EYEBROW: Record<string, Record<LangOptions, string>> = {
   event: { nl: "Evenement", id: "Event", en: "Event" },

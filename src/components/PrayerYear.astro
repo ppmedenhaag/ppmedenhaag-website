@@ -1,41 +1,70 @@
 ---
+import { getRelativeLocaleUrl } from "astro:i18n";
 import {
   INTL_TAG,
   PRAYER_NAMES,
   TIME_ZONE,
   LATEST_YEAR,
+  PRAYER_PAGE_SLUG,
+  YEAR_PAGES,
+  yearPageSlug,
   getSchedule,
   lastSunday,
   prayerStrings,
   fill,
 } from "../data/prayer";
+import {
+  HIJRI_FROM_YEAR,
+  hijriFor,
+  keyDayFor,
+  monthNameAr,
+  monthShortAr,
+  hijriDayAr,
+  hijriStrings,
+  type HijriDate,
+} from "../data/hijri";
+import HijriText from "./HijriText.astro";
 import type { LangOptions } from "../data/i18n";
 
 interface Props {
   locale: LangOptions;
+  /** Fixed year (the /ibadah/gebedstijden/<year>/ pages). Omitted: build year + next year, switched in the browser. */
+  year?: number;
 }
 
-const { locale } = Astro.props;
+const { locale, year: fixedYear } = Astro.props;
 
 const s = prayerStrings[locale];
+const hs = hijriStrings[locale];
 const tag = INTL_TAG[locale];
 // UTC for every build-time date: weekdays/months must not depend on the build machine's zone.
 const monthName = new Intl.DateTimeFormat(tag, { month: "long", timeZone: "UTC" });
 const weekdayShort = new Intl.DateTimeFormat(tag, { weekday: "short", timeZone: "UTC" });
 const weekdayLong = new Intl.DateTimeFormat(tag, { weekday: "long", timeZone: "UTC" });
 
+/** Hijri months a Gregorian month touches, Arabic script, no suffix: "رجب – شعبان 1448" / "ذو الحجة 1448 – محرم 1449". */
+function hijriRange(first?: HijriDate, last?: HijriDate) {
+  if (!first || !last) return undefined;
+  if (first.year !== last.year) return `${monthNameAr(first.month)} ${first.year} – ${monthNameAr(last.month)} ${last.year}`;
+  if (first.month === last.month) return `${monthNameAr(first.month)} ${first.year}`;
+  return `${monthNameAr(first.month)} – ${monthNameAr(last.month)} ${first.year}`;
+}
+
 function buildYear(year: number) {
   const schedule = getSchedule(year)!;
+  // Hijri dates (static data/hijri/hijri.json) only from HIJRI_FROM_YEAR: earlier tables stay as they were.
+  const withHijri = year >= HIJRI_FROM_YEAR;
   const dstStartDay = lastSunday(year, 2);
   const dstEndDay = lastSunday(year, 9);
   return {
     year,
     title: fill(s.pageTitle, { year }),
-    months: schedule.months.map((days, m) => ({
-      n: m + 1,
-      name: monthName.format(new Date(Date.UTC(year, m, 1))),
-      days: days.map((times, d) => {
+    withHijri,
+    months: schedule.months.map((days, m) => {
+      const list = days.map((times, d) => {
         const date = new Date(Date.UTC(year, m, d + 1));
+        const iso = `${year}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
+        const h = withHijri ? hijriFor(iso) : undefined;
         const dst =
           m === 2 && d + 1 === dstStartDay
             ? s.dstStart
@@ -47,21 +76,44 @@ function buildYear(year: number) {
         const half = Math.ceil(words.length / 2);
         return {
           day: d + 1,
-          iso: `${year}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`,
+          iso,
           short: weekdayShort.format(date),
           long: weekdayLong.format(date),
           friday: date.getUTCDay() === 5,
           dst: dst ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : undefined,
           times,
+          /** "2 رمضان" under the weekday; day 1 of a Hijri month in bold. */
+          hijri: h ? `${hijriDayAr(h.day)} ${monthShortAr(h.month)}` : undefined,
+          hijriStart: h?.day === 1,
+          /** Notable day (Isra Mi'raj, Awal Ramadhan, Idul Fitri ...): announced in a divider row above the day. */
+          keyDay: keyDayFor(h)?.name[locale],
+          /** Its date depends on a moon-sighted month start that is not announced yet. */
+          expected: !!h?.expected,
         };
-      }),
-    })),
+      });
+      return {
+        n: m + 1,
+        name: monthName.format(new Date(Date.UTC(year, m, 1))),
+        hijriRange: withHijri ? hijriRange(hijriFor(list[0].iso), hijriFor(list[list.length - 1].iso)) : undefined,
+        days: list,
+      };
+    }),
   };
 }
 
 // Build year + the next one: a deploy any time during year Y keeps the page correct through
 // year Y+1 without a rebuild. The inline script below reveals the panel matching today's year.
-const panels = [LATEST_YEAR, LATEST_YEAR + 1].filter((y) => getSchedule(y)).map(buildYear);
+const panels = (fixedYear ? [fixedYear] : [LATEST_YEAR, LATEST_YEAR + 1])
+  .filter((y) => getSchedule(y))
+  .map(buildYear);
+
+// Year switcher: the build year links to the main page, the other years to their own page.
+const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
+  .sort((a, b) => a - b)
+  .map((y) => ({
+    year: y,
+    href: getRelativeLocaleUrl(locale, y === LATEST_YEAR ? PRAYER_PAGE_SLUG : yearPageSlug(y)),
+  }));
 ---
 
 {
@@ -81,7 +133,22 @@ const panels = [LATEST_YEAR, LATEST_YEAR + 1].filter((y) => getSchedule(y)).map(
       <footer class="mt-1 text-xs text-slate-500">{s.verseSource}</footer>
     </blockquote>
 
-    <nav aria-label={s.months} class="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-6 print:hidden">
+    {
+      yearLinks.length > 1 && (
+        <nav aria-label={s.year} class="mt-6 flex flex-wrap items-center gap-2 print:hidden">
+          <span class="eyebrow mr-1">{s.year}</span>
+          {yearLinks.map((l) =>
+            l.year === p.year ? (
+              <span aria-current="page" class="btn btn-sm btn-primary tabular-nums">{l.year}</span>
+            ) : (
+              <a href={l.href} class="btn btn-sm btn-secondary tabular-nums">{l.year}</a>
+            ),
+          )}
+        </nav>
+      )
+    }
+
+    <nav aria-label={s.months} class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 print:hidden">
       {
         p.months.map((m) => (
           <a href={`#m-${p.year}-${m.n}`} class="btn btn-sm btn-secondary w-full capitalize">
@@ -101,10 +168,15 @@ const panels = [LATEST_YEAR, LATEST_YEAR + 1].filter((y) => getSchedule(y)).map(
         >
           <h2
             id={`m-${p.year}-${m.n}`}
-            class="mb-3 scroll-mt-24 text-xl font-bold tracking-tight text-slate-900 capitalize"
+            class:list={["scroll-mt-24 text-xl font-bold tracking-tight text-slate-900 capitalize", m.hijriRange ? "mb-0.5" : "mb-3"]}
           >
             {m.name} {p.year}
           </h2>
+          {m.hijriRange && (
+            <p class="mb-3 text-sm font-medium text-brand">
+              <HijriText ar>{m.hijriRange}</HijriText>
+            </p>
+          )}
           <div class="overflow-x-auto border border-slate-200 bg-white">
             <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">
               <thead class="bg-slate-50 text-xs text-slate-600">
@@ -122,10 +194,22 @@ const panels = [LATEST_YEAR, LATEST_YEAR + 1].filter((y) => getSchedule(y)).map(
               <tbody class="divide-y divide-slate-100">
                 {m.days.map((d) => (
                   <>
+                  {/* Notable Hijri day: own row across all columns, above the day it concerns. */}
+                  {d.keyDay && (
+                    <tr class="bg-brand-50">
+                      <td colspan={PRAYER_NAMES.length + 1} class="px-2 py-1 sm:px-3">
+                        <span class="text-[11px] font-bold tracking-wide text-brand-dark uppercase sm:text-xs">
+                          <span aria-hidden="true">★ </span>
+                          {d.keyDay}
+                        </span>
+                        {d.expected && <span class="ml-1 text-[11px] text-slate-500 italic sm:text-xs">({hs.expected})</span>}
+                      </td>
+                    </tr>
+                  )}
                   <tr
                     data-date={d.iso}
                     class:list={[
-                      "aria-[current=date]:bg-brand aria-[current=date]:text-white",
+                      "group aria-[current=date]:bg-brand aria-[current=date]:text-white",
                       d.friday && "bg-brand-50/60",
                       d.dst && "peer border-b-0!",
                     ]}
@@ -137,6 +221,18 @@ const panels = [LATEST_YEAR, LATEST_YEAR + 1].filter((y) => getSchedule(y)).map(
                         <span class="sm:hidden">{d.short}</span>
                         <span class="hidden sm:inline">{d.long}</span>
                       </span>
+                      {d.hijri && (
+                        <span
+                          class:list={[
+                            "block pl-5 text-[10px] leading-tight sm:pl-7 sm:text-[11px]",
+                            d.hijriStart || d.keyDay
+                              ? "font-bold text-brand group-aria-[current=date]:text-white"
+                              : "font-normal text-slate-500 group-aria-[current=date]:text-white/80",
+                          ]}
+                        >
+                          <HijriText ar>{d.hijri}</HijriText>
+                        </span>
+                      )}
                     </th>
                     {d.times.map((t) => (
                       <td class="px-0.5 py-1.5 text-center sm:px-2">{t}</td>
@@ -164,6 +260,7 @@ const panels = [LATEST_YEAR, LATEST_YEAR + 1].filter((y) => getSchedule(y)).map(
   </div>
 
   <p class="mt-8 text-sm text-slate-500">{s.note}</p>
+  {p.withHijri && <p class="mt-2 max-w-3xl text-sm text-slate-500">{hs.note}</p>}
 </div>
   ))
 }

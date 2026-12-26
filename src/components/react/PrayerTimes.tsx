@@ -8,6 +8,7 @@ import {
   prayerState,
   prayerStrings,
   timesFor,
+  NEXT_YEAR_LINK_FROM_MONTH,
 } from "../../data/prayer";
 import type { LangOptions } from "../../data/i18n";
 
@@ -15,12 +16,18 @@ interface Props {
   locale: LangOptions;
   /** Locale-aware URL of the yearly schedule page. */
   scheduleHref: string;
+  /** year → URL of the built /ibadah/gebedstijden/<year>/ pages. */
+  yearPages: Record<number, string>;
+  /** Amsterdam year at build time: used until the browser knows today's date (server render = first client render). */
+  buildYear: number;
+  /** Amsterdam month (1-12) at build time, same purpose as buildYear. */
+  buildMonth: number;
 }
 
 /** The five daily prayers shown as tiles (Shoroeq only appears as "next"). */
 const TILES = [0, 2, 3, 4, 5] as const;
 
-export default function PrayerTimes({ locale, scheduleHref }: Props) {
+export default function PrayerTimes({ locale, scheduleHref, yearPages, buildYear, buildMonth }: Props) {
   const s = prayerStrings[locale];
   // null on the server and on first client render → identical markup, no hydration mismatch.
   const [now, setNow] = useState<Date | null>(null);
@@ -51,6 +58,11 @@ export default function PrayerTimes({ locale, scheduleHref }: Props) {
   const parts = now ? amsterdamNow(now) : null;
   const times = parts ? timesFor(parts.year, parts.month, parts.day) : undefined;
   const state = times && parts ? prayerState(times, parts.minutes) : undefined;
+  const year = parts?.year ?? buildYear;
+  // Next year's schedule: only in December (NEXT_YEAR_LINK_FROM_MONTH) and only when that page was built. Decided in
+  // the browser, so on 1 January "Rooster <old year>" disappears without a rebuild.
+  const month = parts?.month ?? buildMonth;
+  const nextYearHref = month >= NEXT_YEAR_LINK_FROM_MONTH ? yearPages[year + 1] : undefined;
 
   const dateLabel = now
     ? new Intl.DateTimeFormat(INTL_TAG[locale], {
@@ -140,12 +152,23 @@ export default function PrayerTimes({ locale, scheduleHref }: Props) {
             ? <>{s.next}: {PRAYER_NAMES[state.next]} {countdownRich}</>
             : " "}
         </span>
-        <a
-          href={scheduleHref}
-          className="font-semibold text-brand underline-offset-2 hover:underline"
-        >
-          {fill(s.fullSchedule, { year: parts?.year ?? new Date().getFullYear() })} →
-        </a>
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
+          {/* With a next-year link: "Rooster 2026 → · **Volledig rooster 2027 →**"; without: "Volledig rooster 2026 →". */}
+          <a
+            href={scheduleHref}
+            className={`${nextYearHref ? "font-medium" : "font-semibold"} text-brand underline-offset-2 hover:underline`}
+          >
+            {fill(nextYearHref ? s.yearSchedule : s.fullSchedule, { year })} →
+          </a>
+          {nextYearHref && (
+            <a
+              href={nextYearHref}
+              className="font-bold text-brand underline-offset-2 hover:underline"
+            >
+              {fill(s.fullSchedule, { year: year + 1 })} →
+            </a>
+          )}
+        </span>
       </div>
     </section>
   );

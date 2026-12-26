@@ -134,6 +134,17 @@ new interactive UI rather than reaching for a different framework.
 - The yearly page renders the build-time Amsterdam year **and the next one** (`PrayerYear.astro`); an inline script shows the
   panel for today's year, so a build from year Y stays correct through Y+1. A yearly rebuild is still good practice. The
   homepage widget rolls over by itself.
+- **Year pages** `/ibadah/gebedstijden/<year>/` (+ `/id/…`, `/en/…`; `pages/[locale]/ibadah/gebedstijden/[year].astro` and the
+  unprefixed one): `YEAR_PAGES` in `prayer.ts` = `FIRST_YEAR_PAGE` (2027) through build year + 1, so a published year URL never
+  disappears. `PrayerYear.astro` with a `year` prop renders one fixed year; both page kinds show a year switcher. Registry entries
+  use `PRAYER_YEAR_DESCRIPTION` (`data/seo.ts`). The homepage widget then reads "Rooster <year> → · **Volledig rooster <year+1> →**" (next-year link bold, only in December (`NEXT_YEAR_LINK_FROM_MONTH`, browser date) and only when that page was built; the rest of the year just "Volledig rooster <year> →", rolling over on 1 January without a rebuild).
+- **Hijri dates (from 2027, `HIJRI_FROM_YEAR` in `data/hijri.ts`):** under each day's weekday in **Arabic script**, year as plain
+  `1448`, no H/AH/هـ suffix (owner's choice); month range under each month heading; notable days (`keyDays`: Isra Mi'raj, Awal
+  Ramadhan, Idul Fitri, Arafah, Idul Adha …) get a divider row above the day, "(verwacht/perkiraan/expected)" while their
+  moon-sighted month is not announced. Data is **static JSON only**: `src/data/hijri/hijri.json` (month starts, nl/id/en/ar names,
+  key days), extended by `node scripts/build-hijri-json.mjs <from> <to>` (Umm al-Qura via Intl, one-off). When Ramadan/Syawal/
+  Dzulhijjah is announced: edit that month's `start` and set `"source": "announced"` (kept on re-generation). Arabic text goes
+  through `components/HijriText.astro` (`<bdi dir="rtl" lang="ar">`, system Arabic fonts, letter-spacing reset).
 - Homepage island: `components/PrayerTimes.astro` → `react/PrayerTimes.tsx` (`client:visible`).
 - Yearly page: `/ibadah/gebedstijden/` (+ `/id/…`, `/en/…`) via `PrayerYear.astro`; static route files, no content entry
   (Navbar's language switcher has an `isStaticPage` bypass for it).

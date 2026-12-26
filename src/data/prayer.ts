@@ -105,6 +105,28 @@ export const LATEST_YEAR =
     ? Math.max(...Object.keys(MANUAL_SCHEDULES).map(Number))
     : Math.max(amsterdamNow().year, MIN_GENERATED_YEAR);
 
+/** First year with its own page at /ibadah/gebedstijden/<year>/ (2027, added Dec 2026). */
+export const FIRST_YEAR_PAGE = 2027;
+
+/**
+ * Years with their own /ibadah/gebedstijden/<year>/ page: FIRST_YEAR_PAGE through the year after the build year,
+ * so a published year URL keeps existing after later rebuilds, and next year's page exists from the build onwards.
+ * Years without data (manual source without a file) are skipped.
+ */
+export const YEAR_PAGES: number[] = Array.from(
+  { length: Math.max(0, LATEST_YEAR + 2 - FIRST_YEAR_PAGE) },
+  (_, i) => FIRST_YEAR_PAGE + i,
+).filter((y) => getSchedule(y));
+
+/**
+ * The homepage widget links next year's page only from this month (1-12, Amsterdam date in the browser) to 31 December.
+ * So on 1 January the old year's link disappears by itself, with no rebuild.
+ */
+export const NEXT_YEAR_LINK_FROM_MONTH = 12;
+
+/** Locale-less slug of a year page, for getRelativeLocaleUrl(). */
+export const yearPageSlug = (year: number) => `${PRAYER_PAGE_SLUG}${year}/`;
+
 export function timesFor(year: number, month: number, day: number): Times | undefined {
   return getSchedule(year)?.months[month - 1]?.[day - 1];
 }
@@ -149,6 +171,10 @@ export interface PrayerStrings {
   /** Shown while Fadjr is current: the Fadjr period ends at sunrise (Shoroeq). */
   fadjrEnds: string;
   fullSchedule: string; // "{year}" placeholder
+  /** Homepage link to the current year while a next-year link ("fullSchedule") is shown. "{year}" placeholder */
+  yearSchedule: string;
+  /** Label of the year switcher on the schedule pages. */
+  year: string;
   unavailable: string;
   pageTitle: string; // "{year}" placeholder
   pageIntro: string;
@@ -168,6 +194,8 @@ export const prayerStrings: Record<LangOptions, PrayerStrings> = {
     next: "Volgende",
     fadjrEnds: "Fadjr eindigt bij zonsopgang (Shoroeq)",
     fullSchedule: "Volledig rooster {year}",
+    yearSchedule: "Rooster {year}",
+    year: "Jaar",
     unavailable: "De gebedstijden van vandaag zijn nog niet beschikbaar.",
     pageTitle: "Gebedstijden Den Haag {year}",
     pageIntro:
@@ -187,6 +215,8 @@ export const prayerStrings: Record<LangOptions, PrayerStrings> = {
     next: "Berikutnya",
     fadjrEnds: "Waktu Shubuh berakhir saat terbit matahari (Shoroeq)",
     fullSchedule: "Jadwal lengkap {year}",
+    yearSchedule: "Jadwal {year}",
+    year: "Tahun",
     unavailable: "Jadwal sholat hari ini belum tersedia.",
     pageTitle: "Jadwal Sholat Den Haag {year}",
     pageIntro:
@@ -206,6 +236,8 @@ export const prayerStrings: Record<LangOptions, PrayerStrings> = {
     next: "Next",
     fadjrEnds: "Fadjr ends at sunrise (Shoroeq)",
     fullSchedule: "Full {year} schedule",
+    yearSchedule: "{year} schedule",
+    year: "Year",
     unavailable: "Today's prayer times are not available yet.",
     pageTitle: "Prayer Times The Hague {year}",
     pageIntro:
