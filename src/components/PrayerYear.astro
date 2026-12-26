@@ -6,7 +6,6 @@ import {
   PRAYER_NAMES_AR,
   TIME_ZONE,
   LATEST_YEAR,
-  PRAYER_PAGE_SLUG,
   YEAR_PAGES,
   yearPageSlug,
   getSchedule,
@@ -106,12 +105,13 @@ const panels = (fixedYear ? [fixedYear] : [LATEST_YEAR, LATEST_YEAR + 1])
   .filter((y) => getSchedule(y))
   .map(buildYear);
 
-// Year switcher: the build year links to the main page, the other years to their own page.
+// Year switcher: every year links to its own page. (Not the main page for the build year: from 1 January the main
+// page shows the new year, so that link would lead back to the new year.)
 const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
   .sort((a, b) => a - b)
   .map((y) => ({
     year: y,
-    href: getRelativeLocaleUrl(locale, y === LATEST_YEAR ? PRAYER_PAGE_SLUG : yearPageSlug(y)),
+    href: getRelativeLocaleUrl(locale, yearPageSlug(y)),
   }));
 ---
 

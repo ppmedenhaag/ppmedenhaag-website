@@ -122,8 +122,9 @@ export const LATEST_YEAR =
       : Math.max(...manualYears)
     : Math.max(amsterdamNow().year, MIN_GENERATED_YEAR);
 
-/** First year with its own page at /ibadah/gebedstijden/<year>/ (2027, added Dec 2026). */
-export const FIRST_YEAR_PAGE = 2027;
+/** First year with its own page at /ibadah/gebedstijden/<year>/ (year pages added Dec 2026; 2026 included so it stays
+ * reachable after the main page rolls over to 2027). */
+export const FIRST_YEAR_PAGE = 2026;
 
 /**
  * Years with their own /ibadah/gebedstijden/<year>/ page: FIRST_YEAR_PAGE through the year after the build year,
