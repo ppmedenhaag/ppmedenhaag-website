@@ -200,6 +200,18 @@ body {
         @apply mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8;
     }
 
+    /* Arabic text (prayer names, Hijri dates: HijriText.astro, react/PrayerTimes.tsx). Inter has no Arabic glyphs, so the
+       system's Arabic fonts; a little bigger than Latin at the same px to stay legible; letter-spacing (uppercase tracking)
+       breaks the joining of Arabic letters. Use it on a <bdi lang="ar" dir="rtl">. */
+    .arabic {
+        font-family: "Segoe UI", "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
+        font-size: 1.15em;
+        line-height: 1.25;
+        letter-spacing: normal;
+        text-transform: none;
+        font-style: normal;
+    }
+
     /* ---------------- Buttons (mirrors buttonClass() in the registration app) ---------------- */
     .btn {
         @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap select-none;

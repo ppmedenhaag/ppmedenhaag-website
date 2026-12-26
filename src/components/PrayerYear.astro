@@ -72,16 +72,14 @@ function buildYear(year: number) {
             : m === 9 && d + 1 === dstEndDay
               ? s.dstEnd
               : undefined;
-        // Split at the middle word: the label wraps into exactly two lines on phones.
-        const words = dst?.split(" ") ?? [];
-        const half = Math.ceil(words.length / 2);
         return {
           day: d + 1,
           iso,
           short: weekdayShort.format(date),
           long: weekdayLong.format(date),
           friday: date.getUTCDay() === 5,
-          dst: dst ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : undefined,
+          /** Summer/winter time starts: announced like a notable day, in the dark row above the day. */
+          dst,
           times,
           /** "2 رمضان" under the weekday; day 1 of a Hijri month in bold. */
           hijri: h ? `${hijriDayAr(h.day)} ${monthShortAr(h.month)}` : undefined,
@@ -129,7 +127,7 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
     {/* One <h1> per page for crawlers: the (initially hidden) next-year panel uses an <h2> with the same look. */}
     {i === 0 ? <h1 class="page-title title-rule mb-4">{p.title}</h1> : <h2 class="page-title title-rule mb-4">{p.title}</h2>}
     <p class="max-w-3xl text-slate-600">{s.pageIntro}</p>
-    <blockquote class="callout mt-6 max-w-3xl text-sm text-slate-700">
+    <blockquote class="callout mt-6 max-w-3xl flex-col gap-0 text-sm text-slate-700">
       <p>{s.verse}</p>
       <footer class="mt-1 text-xs text-slate-500">{s.verseSource}</footer>
     </blockquote>
@@ -174,11 +172,12 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
             {m.name} {p.year}
           </h2>
           {m.hijriRange && (
-            <p class="mb-3 text-sm font-medium text-brand">
+            <p class="mb-3 text-lg font-semibold text-brand">
               <HijriText ar>{m.hijriRange}</HijriText>
             </p>
           )}
-          <div class="overflow-x-auto border border-slate-200 bg-white">
+          {/* Phones: edge to edge (no page padding, no side borders), so the time columns get the whole screen width. */}
+          <div class="-mx-4 overflow-x-auto border-y border-slate-200 bg-white sm:mx-0 sm:border-x">
             <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">
               <thead class="bg-slate-50 text-xs text-slate-600">
                 <tr>
@@ -196,15 +195,26 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
               <tbody class="divide-y divide-slate-100">
                 {m.days.map((d) => (
                   <>
-                  {/* Notable Hijri day: own row across all columns, above the day it concerns. */}
-                  {d.keyDay && (
-                    <tr class="bg-brand-50">
-                      <td colspan={PRAYER_NAMES.length + 1} class="px-2 py-1 sm:px-3">
-                        <span class="text-[11px] font-bold tracking-wide text-brand-dark uppercase sm:text-xs">
-                          <span aria-hidden="true">★ </span>
-                          {d.keyDay}
-                        </span>
-                        {d.expected && <span class="ml-1 text-[11px] text-slate-500 italic sm:text-xs">({hs.expected})</span>}
+                  {/* Notable day (Hijri key day and/or summer/winter time start): own row across all columns, above the day
+                      it concerns. Tall top padding, no line below and the same dark brand background on the day row: the
+                      label reads as part of the date under it, not the one above. */}
+                  {(d.keyDay || d.dst) && (
+                    <tr class="border-b-0! bg-brand-darker text-white">
+                      <td colspan={PRAYER_NAMES.length + 1} class="px-2 pt-4 pb-0.5 sm:px-3">
+                        {d.keyDay && (
+                          <span class="mr-3 inline-block">
+                            <span class="text-[11px] font-bold tracking-wide uppercase sm:text-xs">
+                              <span aria-hidden="true">★ </span>
+                              {d.keyDay}
+                            </span>
+                            {d.expected && <span class="ml-1 text-[11px] text-brand-200 italic sm:text-xs">({hs.expected})</span>}
+                          </span>
+                        )}
+                        {d.dst && (
+                          <span class="inline-block text-[11px] font-bold tracking-wide uppercase sm:text-xs">
+                            {d.dst}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   )}
@@ -212,8 +222,7 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
                     data-date={d.iso}
                     class:list={[
                       "group aria-[current=date]:bg-brand aria-[current=date]:text-white",
-                      d.friday && "bg-brand-50/60",
-                      d.dst && "peer border-b-0!",
+                      (d.keyDay || d.dst) ? "bg-brand-darker text-white" : d.friday && "bg-brand-50/60",
                     ]}
                     title={d.friday ? s.jumuah : undefined}
                   >
@@ -229,9 +238,13 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
                         <span
                           class:list={[
                             "block text-[10px] leading-tight sm:pl-7 sm:text-[11px]",
-                            d.hijriStart || d.keyDay
-                              ? "font-bold text-brand group-aria-[current=date]:text-white"
-                              : "font-normal text-slate-500 group-aria-[current=date]:text-white/80",
+                            d.keyDay || d.hijriStart ? "font-bold" : "font-normal",
+                            // Dark notable-day row: light text; otherwise brand for a month start, grey for the rest.
+                            d.keyDay || d.dst
+                              ? "text-brand-200 group-aria-[current=date]:text-white"
+                              : d.hijriStart
+                                ? "text-brand group-aria-[current=date]:text-white"
+                                : "text-slate-500 group-aria-[current=date]:text-white/80",
                           ]}
                         >
                           <HijriText ar>{d.hijri}</HijriText>
@@ -239,20 +252,9 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
                       )}
                     </th>
                     {d.times.map((t) => (
-                      <td class="px-0.5 py-1.5 text-center sm:px-2">{t}</td>
+                      <td class="px-0.5 py-1.5 text-center text-sm sm:px-2 sm:text-base">{t}</td>
                     ))}
                   </tr>
-                  {/* Own row across all columns, so the label never widens the date column. */}
-                  {d.dst && (
-                    <tr class="peer-aria-[current=date]:bg-brand peer-aria-[current=date]:text-white">
-                      <td colspan={PRAYER_NAMES.length + 1} class="px-2 pb-1.5 sm:px-3">
-                        <span class="block w-fit border border-current px-1 py-px text-[11px] leading-tight font-semibold uppercase sm:text-xs">
-                          {d.dst[0]} <br class="sm:hidden" />
-                          {d.dst[1]}
-                        </span>
-                      </td>
-                    </tr>
-                  )}
                   </>
                 ))}
               </tbody>

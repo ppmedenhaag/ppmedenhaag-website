@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   INTL_TAG,
   PRAYER_NAMES,
+  PRAYER_NAMES_AR,
   TIME_ZONE,
   amsterdamNow,
   fill,
@@ -129,6 +130,10 @@ export default function PrayerTimes({ locale, scheduleHref, yearPages, buildYear
                     active ? "text-white" : "text-slate-500"
                   }`}
                 >
+                  {/* Arabic name above the Latin one, as in the yearly schedule (.arabic: global.css). */}
+                  <bdi lang="ar" dir="rtl" className="arabic block font-normal">
+                    {PRAYER_NAMES_AR[i]}
+                  </bdi>
                   {PRAYER_NAMES[i]}
                 </dt>
                 <dd

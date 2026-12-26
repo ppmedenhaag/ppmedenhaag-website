@@ -1,6 +1,6 @@
 ---
-// Hijri text (prayer schedule, PrayerYear.astro): Arabic script → an isolated right-to-left <bdi lang="ar"> (reads correctly inside the LTR table);
-// Latin → a plain span. Inter has no Arabic glyphs, so Arabic uses the system's Arabic fonts.
+// Hijri text (prayer schedule, PrayerYear.astro): Arabic script → an isolated right-to-left <bdi lang="ar"> (reads correctly inside the LTR table)
+// styled by the global .arabic class (global.css, shared with the homepage widget); Latin → a plain span.
 interface Props {
   ar: boolean;
   class?: string;
@@ -10,7 +10,7 @@ const { ar, class: cls } = Astro.props;
 
 {
   ar ? (
-    <bdi lang="ar" dir="rtl" class:list={["hijri-ar", cls]}>
+    <bdi lang="ar" dir="rtl" class:list={["arabic", cls]}>
       <slot />
     </bdi>
   ) : (
@@ -19,16 +19,3 @@ const { ar, class: cls } = Astro.props;
     </span>
   )
 }
-
-<style>
-  .hijri-ar {
-    font-family: "Segoe UI", "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
-    /* Arabic needs a little more size than Latin at the same px to stay legible. */
-    font-size: 1.15em;
-    line-height: 1.25;
-    /* Letter-spacing (the uppercase divider rows use tracking) breaks the joining of Arabic letters. */
-    letter-spacing: normal;
-    text-transform: none;
-    font-style: normal;
-  }
-</style>
