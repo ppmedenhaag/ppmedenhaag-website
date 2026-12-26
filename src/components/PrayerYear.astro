@@ -3,6 +3,7 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import {
   INTL_TAG,
   PRAYER_NAMES,
+  PRAYER_NAMES_AR,
   TIME_ZONE,
   LATEST_YEAR,
   PRAYER_PAGE_SLUG,
@@ -181,11 +182,12 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
             <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">
               <thead class="bg-slate-50 text-xs text-slate-600">
                 <tr>
-                  <th scope="col" class="px-2 py-2 text-left font-semibold sm:px-3">
+                  <th scope="col" class="px-1.5 py-1.5 text-left align-bottom font-semibold sm:px-3">
                     {s.date}
                   </th>
-                  {PRAYER_NAMES.map((p) => (
-                    <th scope="col" class="px-0.5 py-2 text-center text-[11px] font-semibold sm:px-2 sm:text-xs">
+                  {PRAYER_NAMES.map((p, k) => (
+                    <th scope="col" class="px-0.5 py-1.5 text-center align-bottom text-[11px] leading-tight font-semibold sm:px-2 sm:text-xs">
+                      <HijriText ar class="block font-normal text-slate-500">{PRAYER_NAMES_AR[k]}</HijriText>
                       {p}
                     </th>
                   ))}
@@ -215,8 +217,10 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
                     ]}
                     title={d.friday ? s.jumuah : undefined}
                   >
-                    <th scope="row" class="px-2 py-1.5 text-left font-medium whitespace-nowrap sm:px-3">
-                      <span class="inline-block w-5 font-bold sm:w-7">{d.day}</span>
+                    {/* Phones: number, weekday and Hijri date stacked flush-left in one narrow column, so the six
+                        time columns get the width. From sm: fixed-width day number, Hijri date aligned under the weekday. */}
+                    <th scope="row" class="px-1.5 py-1.5 text-left font-medium whitespace-nowrap sm:px-3">
+                      <span class="font-bold sm:inline-block sm:w-7">{d.day}</span>{" "}
                       <span class="font-normal opacity-90">
                         <span class="sm:hidden">{d.short}</span>
                         <span class="hidden sm:inline">{d.long}</span>
@@ -224,7 +228,7 @@ const yearLinks = [...new Set([LATEST_YEAR, ...YEAR_PAGES])]
                       {d.hijri && (
                         <span
                           class:list={[
-                            "block pl-5 text-[10px] leading-tight sm:pl-7 sm:text-[11px]",
+                            "block text-[10px] leading-tight sm:pl-7 sm:text-[11px]",
                             d.hijriStart || d.keyDay
                               ? "font-bold text-brand group-aria-[current=date]:text-white"
                               : "font-normal text-slate-500 group-aria-[current=date]:text-white/80",

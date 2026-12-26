@@ -26,6 +26,9 @@ export const TIME_ZONE = "Europe/Amsterdam";
 /** Column order of every day row in the JSON files. */
 export const PRAYER_NAMES = ["Fadjr", "Shoroeq", "Dhohr", "Asr", "Maghrib", "Isha"] as const;
 
+/** The same columns in Arabic script (table headers of the yearly page, as on the printed Den Haag calendar). */
+export const PRAYER_NAMES_AR = ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"] as const;
+
 export interface YearSchedule {
   year: number;
   /** months[0..11][day - 1] */
