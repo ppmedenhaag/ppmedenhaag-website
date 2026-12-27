@@ -13,7 +13,8 @@
     "astro": "astro",
     "seo:audit": "node scripts/seo-audit.mjs",
     "seo:diff": "node scripts/seo-url-diff.mjs",
-    "test:worker": "node worker/test.mjs"
+    "test:worker": "node worker/test.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -49,6 +50,7 @@
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.10",
     "node-html-parser": "^9.0.7",
-    "pagefind": "^1.6.0"
+    "pagefind": "^1.6.0",
+    "vitest": "^5.1.2"
   }
 }

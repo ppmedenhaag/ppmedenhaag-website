@@ -41,6 +41,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm install --no-audit --no-fund
+      # Unit tests: prayer-time countdown helpers (vitest) and the edge Worker's redirects/noindex (incl. sholat host).
+      - run: npm test
+      - run: npm run test:worker
       - name: Branch alias
         id: alias
         run: |

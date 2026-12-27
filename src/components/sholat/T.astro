@@ -1,0 +1,12 @@
+---
+// Static copy of the sholat app in all three languages; AppLayout's CSS shows the one matching <html lang>.
+import type { LangOptions } from "../../data/i18n";
+import { APP_LANGS } from "../../scripts/sholat/i18n";
+
+interface Props {
+  text: Record<LangOptions, string>;
+}
+const { text } = Astro.props;
+---
+
+{APP_LANGS.map((l) => <span data-l={l}>{text[l]}</span>)}

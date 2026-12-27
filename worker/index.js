@@ -13,9 +13,25 @@
 //  * /404, /404/, /404.html         -> the 404 page with status 404 (otherwise the flat dist/404.html bounced between
 //                                      the assets' 307 /404/ -> /404 and our trailing-slash 301 forever)
 // All fixes are combined into ONE 301 hop. Everything else is passed to the static assets.
+//
+// sholat.ppmedenhaag.nl (the prayer-times PWA, docs/sholat-app.md) is the build's /sholat/ folder served at the host
+// root: see sholat() below. On www/apex, /sholat/... 301s to that host so only one public copy exists; on
+// non-production hosts /sholat/ stays reachable (noindexed) for testing.
+
+import { SHOLAT_LEGACY } from "./sholat-legacy.js";
 
 const PRODUCTION_HOST = "www.ppmedenhaag.nl";
 const APEX_HOST = "ppmedenhaag.nl";
+const SHOLAT_HOST = "sholat.ppmedenhaag.nl";
+const SHOLAT_DIR = "/sholat/";
+/** Files of the app at the sholat host root, served from the build's /sholat/ folder. */
+const SHOLAT_FILE = /^\/(sw\.js|manifest\.webmanifest|(icon|screenshot)-[a-z0-9-]+\.png)$/;
+/** Website files the app page links by absolute path (they exist at the build root, same as on www). */
+// Keep in step with ROOT_FILES in integrations/sholat-sw.mjs (those are precached for offline use).
+const SHARED_ROOT_FILES = new Set(["/ppme-logo.svg", "/favicon.ico", "/favicon.svg", "/favicon-32.png", "/apple-touch-icon.png"]);
+const SHOLAT_ROBOTS = `User-agent: *
+Allow: /
+`;
 
 const NON_PROD_ROBOTS = `# Non-production host: not indexed (X-Robots-Tag: noindex on every page).
 User-agent: *
@@ -32,6 +48,8 @@ export default {
     const method = request.method;
     const isRead = method === "GET" || method === "HEAD";
     let redirect = false;
+
+    if (url.hostname === SHOLAT_HOST) return sholat(request, env, url);
 
     if (url.protocol === "http:") {
       url.protocol = "https:";
@@ -71,6 +89,11 @@ export default {
       }
     }
 
+    // www/apex /sholat/... -> the app's own host (one hop, also from http:// and the apex).
+    if (isRead && (url.hostname === PRODUCTION_HOST || url.hostname === APEX_HOST) && url.pathname.startsWith(SHOLAT_DIR)) {
+      return Response.redirect(`https://${SHOLAT_HOST}/${url.pathname.slice(SHOLAT_DIR.length)}${url.search}`, 301);
+    }
+
     if (redirect) return Response.redirect(url.href, 301);
 
     const isProduction = url.hostname === PRODUCTION_HOST;
@@ -85,6 +108,42 @@ export default {
     return isProduction ? response : noindex(response);
   },
 };
+
+/**
+ * sholat.ppmedenhaag.nl. Indexable (no X-Robots-Tag): it replaces the old Remix app on that host. The page's own URLs
+ * are relative, so the same files work at /sholat/ on the test hosts. /_astro/* and other static folders skip the
+ * Worker (run_worker_first) and come straight from the assets, as on www.
+ * @param {Request} request
+ * @param {{ ASSETS: { fetch: (r: Request) => Promise<Response> } }} env
+ * @param {URL} url
+ */
+async function sholat(request, env, url) {
+  const path = url.pathname.replace(/\/{2,}/g, "/");
+  // Old app URLs first, so even http:// gets ONE 301 hop. /full (the year table; Google sends real traffic there)
+  // moves to the website's yearly page; the iframe widgets /nl /id /en become the app with that language.
+  const old = path.toLowerCase().replace(/\/$/, "");
+  if (old in SHOLAT_LEGACY) return Response.redirect(SHOLAT_LEGACY[old], 301);
+  const lang = /^\/(nl|id|en)$/.exec(old);
+  if (lang) return Response.redirect(`https://${SHOLAT_HOST}/?lang=${lang[1]}`, 301);
+
+  if (url.protocol === "http:") {
+    url.protocol = "https:";
+    url.port = "";
+    return Response.redirect(url.href, 301);
+  }
+  const asset = (p) => env.ASSETS.fetch(new Request(new URL(p + url.search, url), request));
+
+  if (path === "/") return asset(SHOLAT_DIR);
+  if (SHOLAT_FILE.test(path)) return asset(SHOLAT_DIR + path.slice(1));
+  if (SHARED_ROOT_FILES.has(path)) return asset(path);
+  if (path === "/robots.txt") {
+    return new Response(SHOLAT_ROBOTS, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+  // The old JSON loader /d/<date> is gone.
+  if (path.startsWith("/d/")) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  // Anything else (/index.html, /sholat/, typos): the app itself.
+  return Response.redirect(`https://${SHOLAT_HOST}/`, 301);
+}
 
 /** @param {Response} response */
 function noindex(response) {

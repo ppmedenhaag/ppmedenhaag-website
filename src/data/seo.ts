@@ -10,6 +10,12 @@ import type { LangOptions } from "./i18n";
 export const STAGING_ORIGIN = "https://website-v2.ppmedenhaag.nl";
 export const PRODUCTION_ORIGIN = "https://www.ppmedenhaag.nl";
 export const DEFAULT_SITE_URL = STAGING_ORIGIN;
+/**
+ * The prayer-times PWA (docs/sholat-app.md): built at /sholat/, served at the root of its own host by the Worker.
+ * Its canonical; /sholat/ is kept out of the website's sitemap (astro.config.mjs) and checked separately by seo-audit.
+ */
+export const SHOLAT_ORIGIN = "https://sholat.ppmedenhaag.nl";
+export const SHOLAT_PATH = "/sholat/";
 
 export const SITE_NAME = "PPME Den Haag";
 

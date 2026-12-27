@@ -39,6 +39,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm install --no-audit --no-fund
+      # Unit tests: prayer-time countdown helpers (vitest) and the edge Worker's redirects/noindex (incl. sholat host).
+      - run: npm test
+      - run: npm run test:worker
       # SEO origin: production = repo variable PUBLIC_SITE_URL=https://www.ppmedenhaag.nl (set at the 2026-11-21 cutover).
       # If it is ever empty the code default is the staging origin https://website-v2.ppmedenhaag.nl (src/data/seo.ts),
       # so this step warns loudly instead of silently shipping staging canonicals to the live site.

@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { parse } from "node-html-parser";
 import sharp from "sharp";
+import { SHOLAT_LEGACY } from "../worker/sholat-legacy.js";
 
 const DIST = resolve("dist");
 const PRODUCTION_ORIGIN = "https://www.ppmedenhaag.nl";
@@ -46,6 +47,36 @@ const imageChecked = new Map();
 const missingLinks = new Map();
 const IGNORED_LINK = /^(\/_astro\/|\/pagefind\/|\/images\/|\/og\/|\/data\/|\/docs\/|\/forms\/|\/icons\/)/;
 
+// The prayer-times PWA (docs/sholat-app.md): built at /sholat/, indexed on its own host only. Not a website page, so
+// it gets its own checks instead of the website's (registry, hreflang, JSON-LD, sitemap). Same values as src/data/seo.ts.
+const SHOLAT_PATH = "/sholat/";
+const SHOLAT_ORIGIN = "https://sholat.ppmedenhaag.nl";
+function checkSholatApp(path, root) {
+  const head = root.querySelector("head");
+  const meta = (sel) => head.querySelector(sel)?.getAttribute("content");
+  if (head.querySelectorAll("title").length !== 1) err(path, "expected exactly 1 <title>");
+  const description = meta('meta[name="description"]');
+  if (!description) err(path, "missing meta description");
+  else if (description.length < 60 || description.length > 160) warn(path, `description length ${description.length}`);
+  const canonical = head.querySelector('link[rel="canonical"]')?.getAttribute("href");
+  if (canonical !== `${SHOLAT_ORIGIN}/`) err(path, `canonical ${canonical} != ${SHOLAT_ORIGIN}/`);
+  if (/noindex/i.test(meta('meta[name="robots"]') ?? "")) err(path, "sholat app must be indexable on its own host");
+  if (!["id", "nl", "en"].includes(root.querySelector("html")?.getAttribute("lang"))) err(path, "html lang must be id, nl or en");
+  const og = meta('meta[property="og:image"]') ?? "";
+  if (!og.startsWith(`${expectedOrigin}/og/`) || !existsSync(join(DIST, og.slice(expectedOrigin.length)))) err(path, `og:image missing or not in dist: ${og}`);
+  if (head.querySelector('link[rel="manifest"]')?.getAttribute("href") !== "./manifest.webmanifest") err(path, "manifest link must be ./manifest.webmanifest (relative)");
+  const appDir = join(DIST, SHOLAT_PATH);
+  try {
+    const manifest = JSON.parse(readFileSync(join(appDir, "manifest.webmanifest"), "utf8"));
+    for (const icon of manifest.icons ?? []) if (!existsSync(join(appDir, icon.src))) err(path, `manifest icon missing: ${icon.src}`);
+    if (!(manifest.icons ?? []).some((i) => i.sizes === "512x512" && (i.purpose ?? "any").includes("any"))) err(path, "manifest needs a 512x512 'any' icon");
+  } catch (e) {
+    err(path, `manifest.webmanifest missing or invalid: ${e.message}`);
+  }
+  if (!existsSync(join(appDir, "sw.js"))) err(path, "sw.js was not generated (integrations/sholat-sw.mjs)");
+  if (root.querySelector("[data-pagefind-body]")) err(path, "sholat app must not be in the site search");
+}
+
 const redirectRules = existsSync(join(DIST, "_redirects"))
   ? readFileSync(join(DIST, "_redirects"), "utf8")
       .split("\n")
@@ -67,6 +98,10 @@ for (const file of htmlFiles) {
   // On Windows, building from a lower-case drive path (c:\..., e.g. VS Code's terminal) silently drops it -> unstyled site.
   if (!html.includes("@font-face")) err(path, "component CSS missing (no inlined @font-face). On Windows, build from an upper-case C:\\ path (see CLAUDE.md)");
   const root = parse(html, { blockTextElements: { script: true, style: true } });
+  if (path === SHOLAT_PATH) {
+    checkSholatApp(path, root);
+    continue;
+  }
   const head = root.querySelector("head");
   const meta = (sel) => head.querySelector(sel)?.getAttribute("content");
   const is404 = path === "/404.html";
@@ -215,6 +250,15 @@ if (existsSync(join(DIST, "sitemap-0.xml"))) {
     else if (!fileExists(l.slice(expectedOrigin.length))) err("(sitemap)", `URL has no page in dist: ${l}`);
   }
   for (const path of UNLISTED) if (inMap.has(path)) err(path, "unlisted page is in the sitemap");
+  if (inMap.has(SHOLAT_PATH)) err(SHOLAT_PATH, "sholat app is in the website sitemap");
+  // Old sholat.ppmedenhaag.nl URLs (e.g. /full, real Google traffic) 301 to website pages: those must stay indexable.
+  for (const [from, to] of Object.entries(SHOLAT_LEGACY)) {
+    const target = to.slice(PRODUCTION_ORIGIN.length);
+    const p = pages.get(target);
+    if (!to.startsWith(PRODUCTION_ORIGIN) || !p) err("(sholat)", `sholat.ppmedenhaag.nl${from} redirects to ${to}: no such page`);
+    else if (p.noindex) err("(sholat)", `sholat.ppmedenhaag.nl${from} redirects to ${to}, which is noindex`);
+    else if (!inMap.has(target)) err("(sholat)", `sholat.ppmedenhaag.nl${from} redirects to ${to}, which is not in the sitemap`);
+  }
   for (const [path, p] of pages)
     if (path !== "/404.html" && !p.noindex && !inMap.has(path) && !expectedOrigin.startsWith("x")) warn(path, "not in sitemap");
 }

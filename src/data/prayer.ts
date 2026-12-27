@@ -57,6 +57,7 @@ const amsterdamFormat = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
+  second: "2-digit",
   hourCycle: "h23",
 });
 
@@ -65,6 +66,7 @@ export interface AmsterdamNow {
   month: number; // 1-12
   day: number; // 1-31
   minutes: number; // minutes since local midnight
+  seconds: number; // 0-59
 }
 
 export function amsterdamNow(date: Date = new Date()): AmsterdamNow {
@@ -75,7 +77,57 @@ export function amsterdamNow(date: Date = new Date()): AmsterdamNow {
     month: +p.month,
     day: +p.day,
     minutes: +p.hour * 60 + +p.minute,
+    seconds: +p.second,
   };
+}
+
+/**
+ * The instant of an Amsterdam wall-clock time (month 1-12; day may overflow, e.g. day + 1 for tomorrow).
+ * Never minutes arithmetic across midnight: on DST nights the next Fadjr is 23 or 25 hours after the same wall time.
+ * Prayer times never fall in the 02:00-03:00 DST gap/overlap, so the result is unambiguous for them.
+ */
+export function amsterdamInstant(year: number, month: number, day: number, minutes: number): Date {
+  const wallAsUtc = Date.UTC(year, month - 1, day, 0, minutes);
+  let t = wallAsUtc;
+  for (let i = 0; i < 2; i++) {
+    const a = amsterdamNow(new Date(t));
+    const shownAsUtc = Date.UTC(a.year, a.month - 1, a.day, 0, a.minutes, a.seconds);
+    t += wallAsUtc - shownAsUtc;
+  }
+  return new Date(t);
+}
+
+export interface NextPrayer {
+  /** Index into PRAYER_NAMES (after Isha: 0 = tomorrow's Fadjr). */
+  index: number;
+  /** "HH:MM" as printed in the schedule. */
+  time: string;
+  tomorrow: boolean;
+  /** Milliseconds from `now` until that time (> 0). */
+  ms: number;
+}
+
+/**
+ * The next time in the schedule (Shoroeq included) and how long until it, at any moment of the day.
+ * After Isha it is tomorrow's Fadjr (also across 31 Dec → 1 Jan). Undefined when a day has no schedule.
+ * The homepage widget keeps using `prayerState().minutesLeft` (under an hour only).
+ */
+export function nextPrayer(now: Date = new Date()): NextPrayer | undefined {
+  const a = amsterdamNow(now);
+  const today = timesFor(a.year, a.month, a.day);
+  if (!today) return undefined;
+  const t = today.map(toMinutes);
+  const i = t.findIndex((m) => m > a.minutes);
+  if (i !== -1) {
+    const at = amsterdamInstant(a.year, a.month, a.day, t[i]);
+    return { index: i, time: today[i], tomorrow: false, ms: at.getTime() - now.getTime() };
+  }
+  const d = new Date(Date.UTC(a.year, a.month - 1, a.day + 1));
+  const [y, m, day] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+  const tomorrow = timesFor(y, m, day);
+  if (!tomorrow) return undefined;
+  const at = amsterdamInstant(y, m, day, toMinutes(tomorrow[0]));
+  return { index: 0, time: tomorrow[0], tomorrow: true, ms: at.getTime() - now.getTime() };
 }
 
 export function toMinutes(hhmm: string): number {

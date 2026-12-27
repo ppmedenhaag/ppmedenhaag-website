@@ -1,0 +1,289 @@
+---
+// Prayer-times PWA (docs/sholat-app.md). Served at https://sholat.ppmedenhaag.nl/ by the Worker (worker/index.js) and at
+// /sholat/ on the test hosts; on www, /sholat/ 301s to the sholat host. Not in the website's sitemap, search or menu.
+// One page for all three languages: static copy via <T>, live parts filled by src/scripts/sholat/app.ts.
+import AppLayout from "../../layouts/AppLayout.astro";
+import T from "../../components/sholat/T.astro";
+import { PRAYER_NAMES, PRAYER_NAMES_AR, PRAYER_PAGE_SLUG, YEAR_PAGES, amsterdamNow, prayerStrings } from "../../data/prayer";
+import { SHOLAT_ORIGIN, STAGING_ORIGIN } from "../../data/seo";
+import { CONTACT, DONATION } from "../../data/site";
+import { getSeoRegistry } from "../../utils/seo-registry";
+import { APP_LANGS, appStrings, type AppStrings } from "../../scripts/sholat/i18n";
+import type { LangOptions } from "../../data/i18n";
+
+const site = (Astro.site ?? new URL(STAGING_ORIGIN)).origin;
+const reg = await getSeoRegistry();
+const card = reg.byPath.get(`/id/${PRAYER_PAGE_SLUG}`)?.cardPath;
+if (!card) throw new Error("sholat app: no share card for the Indonesian prayer-times page");
+
+const pick = (k: keyof AppStrings) =>
+  Object.fromEntries(APP_LANGS.map((l) => [l, appStrings[l][k]])) as Record<LangOptions, string>;
+const scheduleHref = (l: LangOptions) => `${site}/${l === "nl" ? "" : `${l}/`}${PRAYER_PAGE_SLUG}`;
+const buildYear = amsterdamNow().year;
+/** Year page URL with a "{year}" placeholder, filled in the browser (the next-year link, December only). */
+const yearHrefTemplate = (l: LangOptions) => `${site}/${l === "nl" ? "" : `${l}/`}${PRAYER_PAGE_SLUG}{year}/`; // = yearPageSlug(year)
+/** A label template split around "{year}": the year goes in a span the script keeps current. */
+const yearParts = (template: string) => template.split("{year}");
+const description =
+  "Jadwal sholat hari ini untuk Den Haag dan sekitarnya, dengan jam waktu Belanda dan hitungan mundur ke waktu sholat berikutnya.";
+---
+
+<AppLayout description={description} canonical={`${SHOLAT_ORIGIN}/`} ogImage={`${site}${card}`}>
+  <header class="safe-x sticky top-0 z-20 border-b border-slate-200 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <div class="mx-auto flex h-14 max-w-[110rem] items-center gap-3">
+      <a href={`${site}/`} class="shrink-0 rounded focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none" aria-label="PPME Den Haag">
+        <img src="/ppme-logo.svg" alt="" width="72" height="36" class="h-8 w-auto" />
+      </a>
+      <h1 class="line-clamp-2 min-w-0 flex-1 text-[15px] leading-tight font-semibold text-slate-900 sm:text-lg">
+        <T text={pick("title")} />
+      </h1>
+      <div role="group" class="flex shrink-0 overflow-hidden rounded-lg border border-slate-300 bg-white text-xs font-semibold" aria-label={appStrings.id.langLabel}>
+        {
+          APP_LANGS.map((l) => (
+            <button
+              type="button"
+              data-set-lang={l}
+              lang={l}
+              class="min-h-9 min-w-10 px-2.5 text-slate-600 uppercase transition-colors not-first:border-l not-first:border-slate-300 hover:bg-slate-50 focus-visible:relative focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none aria-pressed:bg-brand aria-pressed:text-white"
+              aria-pressed={l === APP_LANGS[0] ? "true" : "false"}
+            >
+              {l}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="safe-x relative flex-1">
+    <div class="sholat mx-auto flex max-w-[110rem] flex-col gap-5 py-5 sm:gap-6 sm:py-8">
+      <section class="text-center" aria-labelledby="clock">
+        <p class="eyebrow" data-date>&nbsp;</p>
+        <p id="clock" class="clock font-bold tracking-tight text-slate-900 tabular-nums" data-clock>--:--:--</p>
+        <p class="text-xs text-slate-500"><T text={pick("zone")} /></p>
+        <p class="status mt-3 flex flex-wrap items-baseline justify-center gap-x-5 gap-y-1 text-slate-700">
+          <span class="font-semibold text-brand" data-current></span>
+          <span><span aria-live="polite" data-next-label></span><strong class="font-bold text-slate-900 tabular-nums" data-countdown></strong></span>
+        </p>
+      </section>
+
+      <section aria-label={appStrings.id.today} data-today-label>
+        <p class="hidden px-4 py-6 text-center text-sm text-slate-600" data-unavailable>
+          <T text={{ id: prayerStrings.id.unavailable, nl: prayerStrings.nl.unavailable, en: prayerStrings.en.unavailable }} />
+        </p>
+        <ol class="times border border-slate-200 bg-white" data-times>
+          {
+            PRAYER_NAMES.map((name, i) => (
+              <li class="time-row" data-row={i} data-sunrise={i === 1 ? "" : undefined}>
+                <span class="time-name">
+                  <bdi lang="ar" dir="rtl" class="arabic time-ar">
+                    {PRAYER_NAMES_AR[i]}
+                  </bdi>
+                  <span class="time-latin">{name}</span>
+                  {i === 1 && (
+                    <span class="time-sub">
+                      <T text={pick("sunrise")} />
+                    </span>
+                  )}
+                </span>
+                <span class="time-value tabular-nums" data-time>
+                  --:--
+                </span>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="flex flex-col items-center gap-3 text-center">
+        {/* Like the homepage widget: in December (NEXT_YEAR_LINK_FROM_MONTH) "Jadwal 2026 →" + a bold "Jadwal lengkap
+            2027 →" to that year's page, if this build has it (YEAR_PAGES); otherwise "Jadwal lengkap 2026 →". Decided in the
+            browser every second, so it appears on 1 December and rolls over on 1 January without a rebuild. */}
+        <div class="flex flex-wrap items-center justify-center gap-3" data-year-pages={YEAR_PAGES.join(",")}>
+          {
+            APP_LANGS.map((l) => (
+              <a href={scheduleHref(l)} data-l={l} class="btn btn-secondary">
+                {/* One span per label: .btn is inline-flex, so loose text runs would each get the flex gap. */}
+                <span data-label-full>
+                  {yearParts(prayerStrings[l].fullSchedule).map((p, i) => (i === 0 ? p : [<span data-year>{buildYear}</span>, p]))}
+                </span>
+                <span data-label-short hidden>
+                  {yearParts(prayerStrings[l].yearSchedule).map((p, i) => (i === 0 ? p : [<span data-year>{buildYear}</span>, p]))}
+                </span>
+                <span aria-hidden="true">→</span>
+              </a>
+            ))
+          }
+          {
+            APP_LANGS.map((l) => (
+              <a
+                href={scheduleHref(l)}
+                data-l={l}
+                data-next-year-link
+                data-href-template={yearHrefTemplate(l)}
+                class="btn btn-secondary border-brand-300 font-bold text-brand"
+                hidden
+              >
+                <span>
+                  {yearParts(prayerStrings[l].fullSchedule).map((p, i) =>
+                    i === 0 ? p : [<span data-next-year>{buildYear + 1}</span>, p],
+                  )}
+                </span>
+                <span aria-hidden="true">→</span>
+              </a>
+            ))
+          }
+          <button type="button" class="btn btn-primary" data-install hidden>
+            <T text={pick("install")} />
+          </button>
+        </div>
+        <p class="max-w-sm text-xs text-slate-500" data-ios-hint hidden><T text={pick("iosHint")} /></p>
+      </section>
+
+      <figure class="mx-auto max-w-2xl text-center">
+        <blockquote class="text-sm text-slate-600 italic sm:text-base">
+          <T text={{ id: prayerStrings.id.verse, nl: prayerStrings.nl.verse, en: prayerStrings.en.verse }} />
+        </blockquote>
+        <figcaption class="mt-1 text-xs font-semibold text-slate-500">{prayerStrings.id.verseSource}</figcaption>
+      </figure>
+    </div>
+  </main>
+
+  <footer class="safe-x bg-brand-darker pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-xs text-brand-100">
+    <div class="mx-auto flex max-w-[110rem] flex-wrap items-center justify-between gap-x-6 gap-y-1">
+      <p>
+        <a href={`${site}/`} class="font-semibold text-white underline-offset-2 hover:underline">PPME Den Haag</a>{" "}
+        · {CONTACT.address.name}, {CONTACT.address.street}, {CONTACT.address.city}
+      </p>
+      <p><T text={pick("donate")} />: <span class="font-semibold text-white tabular-nums">{DONATION.iban}</span></p>
+    </div>
+  </footer>
+
+  <div slot="after" class="fixed inset-x-0 bottom-0 z-30 border-t border-brand-dark bg-brand px-4 py-2 text-sm text-white" role="status" data-update hidden>
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-3">
+      <T text={pick("updateReady")} />
+      <button type="button" class="btn btn-sm btn-inverse" data-reload><T text={pick("reload")} /></button>
+    </div>
+  </div>
+</AppLayout>
+
+<script>
+  import "../../scripts/sholat/app";
+</script>
+
+<style>
+  .clock {
+    font-size: clamp(2.5rem, min(13vw, 16vh), 10rem);
+    line-height: 1;
+    margin-block: 0.35rem 0.25rem;
+  }
+  .status {
+    font-size: clamp(0.95rem, min(2.4vw, 3.2vh), 2rem);
+  }
+
+  /* Phones (portrait): stacked rows in a centred table, not edge to edge. */
+  .times {
+    width: 100%;
+    max-width: 19rem;
+    margin-inline: auto;
+  }
+  .times > .time-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+  }
+  .times > .time-row + .time-row {
+    border-top: 1px solid var(--color-slate-200);
+  }
+  /* Arabic name on its own line above the Latin one (as on the printed calendar); Shoroeq's note beside the Latin. */
+  .time-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.5rem;
+    min-width: 0;
+  }
+  .time-ar {
+    flex-basis: 100%;
+    text-align: left;
+    line-height: 1.3;
+    color: var(--color-slate-500);
+    font-size: 0.95rem;
+  }
+  .time-latin {
+    font-weight: 600;
+    color: var(--color-slate-900);
+  }
+  /* "sunrise" on its own line under Shoroeq. */
+  .time-sub {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    color: var(--color-slate-500);
+  }
+  .time-value {
+    font-size: 2rem;
+    line-height: 1.1;
+    font-weight: 700;
+    color: var(--color-brand);
+  }
+  /* Shoroeq is sunrise, not a prayer: muted. */
+  .time-row[data-sunrise] .time-latin,
+  .time-row[data-sunrise] .time-value {
+    color: var(--color-slate-500);
+    font-weight: 500;
+  }
+  .time-row[data-next] {
+    box-shadow: inset 4px 0 0 var(--color-brand);
+  }
+  .time-row[aria-current] {
+    background: var(--color-brand);
+    box-shadow: none;
+  }
+  .time-row[aria-current] :is(.time-ar, .time-latin, .time-sub, .time-value) {
+    color: #fff;
+  }
+
+  /* From 640 px and in landscape (incl. a TV on the masjid wall): six tiles in a row, sizes follow the viewport. */
+  @media (min-width: 40rem), (orientation: landscape) {
+    .times {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      max-width: none;
+    }
+    .times > .time-row {
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 0.1rem;
+      padding: clamp(0.5rem, 2vh, 1.75rem) 0.25rem;
+      text-align: center;
+      font-size: clamp(0.8rem, min(1.6vw, 3vh), 1.9rem);
+    }
+    .times > .time-row + .time-row {
+      border-top: 0;
+      border-left: 1px solid var(--color-slate-200);
+    }
+    /* Flatten the name block so the sunrise note can go UNDER the time: all six times stay on one line. */
+    .time-name {
+      display: contents;
+    }
+    .time-ar {
+      flex-basis: auto;
+      text-align: center;
+      font-size: 1em;
+    }
+    .time-sub {
+      flex-basis: auto;
+      order: 1;
+      font-size: 0.75em;
+    }
+    .time-value {
+      font-size: clamp(1.6rem, min(4.8vw, 9vh), 7rem);
+      line-height: 1.1;
+    }
+    .time-row[data-next] {
+      box-shadow: inset 0 4px 0 var(--color-brand);
+    }
+  }
+</style>

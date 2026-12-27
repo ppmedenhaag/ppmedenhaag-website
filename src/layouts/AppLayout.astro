@@ -1,0 +1,95 @@
+---
+// Minimal layout of the sholat PWA (docs/sholat-app.md): no site navbar, footer, search or <Seo> block.
+// All of the app's own URLs are RELATIVE (./manifest.webmanifest, ./sw.js, ./icon-*.png): the same page is served at
+// https://sholat.ppmedenhaag.nl/ (production) and at /sholat/ on the test hosts. /_astro/ assets are shared with the site.
+//
+// Language: all three languages are in the HTML; CSS shows the one in <html lang> (`[data-l]` below), and an inline
+// script picks it before first paint (?lang= > saved choice > browser language > id). So there is no flash of the
+// wrong language and no client-side text replacement for static copy.
+import "@fontsource-variable/inter";
+import globalCss from "../styles/global.css?url";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import PageBackground from "../components/PageBackground.astro";
+import { APP_LANGS, LANG_STORAGE_KEY, appStrings } from "../scripts/sholat/i18n";
+
+interface Props {
+  description: string;
+  canonical: string;
+  ogImage: string;
+}
+const { description, canonical, ogImage } = Astro.props;
+const defaultLang = APP_LANGS[0];
+const titles = Object.fromEntries(APP_LANGS.map((l) => [l, appStrings[l].title]));
+---
+
+<!doctype html>
+<html lang={defaultLang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{appStrings[defaultLang].title}</title>
+    <script is:inline define:vars={{ langs: APP_LANGS, titles, key: LANG_STORAGE_KEY }}>
+      // Language before first paint. ?lang= (old /nl /id /en widget URLs redirect here) is saved as the choice.
+      var q = new URLSearchParams(location.search).get("lang");
+      var saved = null;
+      try {
+        if (langs.indexOf(q) >= 0) localStorage.setItem(key, q);
+        saved = localStorage.getItem(key);
+      } catch (e) {}
+      var nav = (navigator.language || "").toLowerCase();
+      var lang =
+        langs.indexOf(q) >= 0 ? q
+        : langs.indexOf(saved) >= 0 ? saved
+        : /^nl/.test(nav) ? "nl"
+        : /^en/.test(nav) ? "en"
+        : langs[0];
+      document.documentElement.lang = lang;
+      document.title = titles[lang];
+    </script>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PPME Den Haag" />
+    <meta property="og:title" content={appStrings[defaultLang].title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="id_ID" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#034ea2" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-apple-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Sholat" />
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href={globalCss} />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-slate-50 text-slate-900 antialiased">
+    <div class="app-backdrop relative flex flex-1 flex-col">
+      <PageBackground />
+      <slot />
+    </div>
+    <slot name="after" />
+  </body>
+</html>
+
+<style is:global>
+  html:not([lang="id"]) [data-l="id"],
+  html:not([lang="nl"]) [data-l="nl"],
+  html:not([lang="en"]) [data-l="en"] {
+    display: none !important;
+  }
+  /* Map background: keep the pulsing Den Haag dot, drop its text label (it collides with the clock on short screens). */
+  .nl-map .marker__label,
+  .nl-map .marker__leader {
+    display: none !important;
+  }
+  /* Notches and Android gesture bars in standalone mode. */
+  .safe-x {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+</style>

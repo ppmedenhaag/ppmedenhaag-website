@@ -8,7 +8,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 import { defineConfig, envField } from "astro/config";
 import { defaultLocale } from "./src/data/i18n";
-import { DEFAULT_SITE_URL } from "./src/data/seo";
+import { DEFAULT_SITE_URL, SHOLAT_PATH } from "./src/data/seo";
+import sholatSw from "./integrations/sholat-sw.mjs";
 import sitemapSplit from "./scripts/sitemap-split.mjs";
 import unlistedPages from "./src/data/unlisted-pages.json";
 import { satteri } from "@astrojs/markdown-satteri";
@@ -67,12 +68,16 @@ export default defineConfig({
         locales: { nl: "nl", id: "id", en: "en" },
         defaultLocale,
       },
-      // The 404 page and unlisted (link-only, noindex) pages are not indexable URLs.
-      filter: (page) => !/\/404\/?$/.test(page) && !unlistedPages.includes(new URL(page).pathname),
+      // The 404 page and unlisted (link-only, noindex) pages are not indexable URLs. The sholat app is indexed on its own
+      // host (sholat.ppmedenhaag.nl), never as www.../sholat/ (docs/sholat-app.md).
+      filter: (page) =>
+        !/\/404\/?$/.test(page) && !unlistedPages.includes(new URL(page).pathname) && new URL(page).pathname !== SHOLAT_PATH,
     }),
     // After the sitemap integration: lastmod + Hugo-identical /sitemap.xml and /nl|id|en/sitemap.xml.
     sitemapSplit(),
     react(),
+    // Writes dist/sholat/sw.js (service worker of the prayer-times PWA) once the pages are built.
+    sholatSw(),
     // Build-time inline SVG icons (no client JS). Heroicons outline = same set as the registration app; Tabler only for gaps.
     icon({
       include: {
